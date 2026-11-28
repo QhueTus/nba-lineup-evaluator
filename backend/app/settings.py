@@ -16,15 +16,26 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 load_dotenv(BASE_DIR.parent / ".env")
 
-SECRET_KEY = os.getenv(
-    "DJANGO_SECRET_KEY", "django-insecure-development-placeholder-change-in-production"
-)
+DEBUG = os.getenv("DEBUG", "False").lower() in ("true", "1", "t")
 
-DEBUG = os.getenv("DEBUG", "True").lower() in ("true", "1", "t")
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise RuntimeError("DJANGO_SECRET_KEY must be set when DEBUG is disabled.")
+    SECRET_KEY = "django-insecure-development-only-key"
 
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "*").split(",")
+ALLOWED_HOSTS = [
+    host.strip() for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()
+]
 
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:4200,http://127.0.0.1:4200",
+    ).split(",")
+    if origin.strip()
+]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -56,8 +67,6 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-CORS_ORIGIN_WHITELIST = ("http://localhost:4200",)
-
 ROOT_URLCONF = "app.urls"
 
 TEMPLATES = [
@@ -84,10 +93,9 @@ WSGI_APPLICATION = "app.wsgi.application"
 
 
 # Database Configuration
-# Fallback to local default if DATABASE_URL is not set
-DEFAULT_DB_URL = os.getenv(
-    "DATABASE_URL", "postgres://postgres:postgres@127.0.0.1:5432/court_analytics_db"
-)
+DEFAULT_DB_URL = os.getenv("DATABASE_URL", "").strip()
+if not DEFAULT_DB_URL:
+    DEFAULT_DB_URL = "postgresql://postgres:postgres@localhost:5432/nba_lineup_evaluator_db"
 
 DATABASES = {
     "default": dj_database_url.parse(
@@ -96,8 +104,10 @@ DATABASES = {
     )
 }
 
-# Preserve 'app' schema search_path if your tables were created in the 'app' schema
-DATABASES["default"]["OPTIONS"] = {"options": "-c search_path=app,public"}
+# Preserve 'app' schema search_path if your tables were created in the 'app' schema.
+# This is only relevant for PostgreSQL-backed installs.
+if DATABASES["default"].get("ENGINE", "").endswith("postgresql"):
+    DATABASES["default"]["OPTIONS"] = {"options": "-c search_path=app,public"}
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators

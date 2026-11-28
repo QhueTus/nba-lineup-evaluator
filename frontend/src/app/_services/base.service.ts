@@ -3,6 +3,14 @@ import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
+declare global {
+  interface Window {
+    __APP_CONFIG__?: {
+      backendPublicDomain?: string;
+    };
+  }
+}
+
 export class BaseService {
   protected get headers(): HttpHeaders {
     return new HttpHeaders();
@@ -10,14 +18,31 @@ export class BaseService {
 
   errorKeyMap: Record<string, string> = {};
 
-  protected baseUrl = window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')
-    ? 'http://127.0.0.1:8000/api/v1'
-    : `${environment.BACKEND_PUBLIC_DOMAIN}/api/v1`;
+  protected baseUrl = this.getBaseUrl();
 
   constructor(protected http: HttpClient) {}
 
   protected get(url: string, params?: HttpParams): Observable<unknown> {
+    if (environment.production && !this.baseUrl) {
+      return throwError(() => ({
+        status: 0,
+        errorMessages: [
+          'Backend URL is not configured. Set BACKEND_PUBLIC_DOMAIN in the frontend deployment.',
+        ],
+      }));
+    }
+
     return this.http.get(url, { headers: this.headers, params }).pipe(catchError(this.getErrorHandler()));
+  }
+
+  private getBaseUrl(): string {
+    if (!environment.production) {
+      return 'http://127.0.0.1:8000/api/v1';
+    }
+
+    const backendDomain =
+      window.__APP_CONFIG__?.backendPublicDomain || environment.BACKEND_PUBLIC_DOMAIN;
+    return backendDomain ? `${backendDomain.replace(/\/+$/, '')}/api/v1` : '';
   }
 
   protected getErrorHandler() {

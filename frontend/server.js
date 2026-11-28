@@ -4,6 +4,16 @@ const path = require('path');
 const app = express();
 const distPath = path.join(__dirname, 'dist', 'frontend', 'browser');
 
+app.get('/config.js', function (req, res) {
+  const config = {
+    backendPublicDomain: process.env.BACKEND_PUBLIC_DOMAIN || '',
+  };
+  const serializedConfig = JSON.stringify(config).replace(/</g, '\\u003c');
+
+  res.set('Cache-Control', 'no-store');
+  res.type('application/javascript').send(`window.__APP_CONFIG__ = ${serializedConfig};`);
+});
+
 app.use(express.static(distPath));
 app.get(/.*/, function (req, res) {
   res.sendFile(path.join(distPath, 'index.html'));

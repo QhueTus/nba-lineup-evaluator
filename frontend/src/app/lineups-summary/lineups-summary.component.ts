@@ -30,8 +30,9 @@ export class LineupsSummaryComponent implements OnInit {
   filteredLineups: LineupSummaryRecord[] = [];
   isLoading = false;
   errorMessage = '';
+  suggestedCounterError = '';
 
-  rumbleCounterLineup: LineupSummaryRecord | null = null;
+  suggestedCounterLineup: LineupSummaryRecord | null = null;
   showGlossary = false;
   glossaryActiveCategory: string = 'All';
 
@@ -132,7 +133,7 @@ export class LineupsSummaryComponent implements OnInit {
 
   ngOnInit(): void {
     this.fetchLineups();
-    this.fetchRumbleCounter();
+    this.fetchSuggestedCounter();
   }
 
   fetchLineups(): void {
@@ -162,14 +163,17 @@ export class LineupsSummaryComponent implements OnInit {
       });
   }
 
-  fetchRumbleCounter(): void {
-    this.lineupsService.getRumblesCounterLineup().subscribe({
+  fetchSuggestedCounter(): void {
+    this.lineupsService.getSuggestedCounterLineup().subscribe({
       next: (data) => {
-        this.rumbleCounterLineup = data;
+        this.suggestedCounterLineup = data;
+        this.suggestedCounterError = '';
         this.cdr.markForCheck();
       },
-      error: () => {
-        this.rumbleCounterLineup = this.topReboundLineup;
+      error: (err) => {
+        this.suggestedCounterLineup = this.topReboundLineup;
+        this.suggestedCounterError =
+          err?.errorMessages?.[0] || 'Failed to retrieve the suggested counter lineup.';
         this.cdr.markForCheck();
       },
     });
@@ -300,7 +304,7 @@ export class LineupsSummaryComponent implements OnInit {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `okc_thunder_lineup_scout_${this.lineupSize}man.csv`);
+    link.setAttribute('download', `nba_lineup_scout_${this.lineupSize}man.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

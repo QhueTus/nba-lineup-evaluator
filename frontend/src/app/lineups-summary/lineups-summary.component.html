@@ -3,18 +3,16 @@
   <div class="banner-brand">
     <div class="brand-logo-container">
       <img
-        src="/thunder-logo.svg"
-        alt="Oklahoma City Thunder Logo"
+        src="/lineup-logo.svg"
+        alt="Basketball lineup analytics"
         class="team-logo-img"
-        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
       />
-      <div class="thunder-shield fallback-shield" style="display: none;">OKC</div>
     </div>
 
     <div class="brand-text">
       <div class="title-with-badge">
-        <h2>Oklahoma City Thunder &bull; Lineup Analytics</h2>
-        <span class="platform-tag">FiveCast</span>
+        <h2>NBA Lineup Analytics</h2>
+        <span class="platform-tag">CourtMetrics</span>
       </div>
       <span class="sub-badge">Possession Tracking & Rotation Optimization</span>
     </div>
@@ -27,20 +25,22 @@
     <button class="glossary-btn" (click)="exportToCSV()" title="Export current filtered view to CSV">
       <span class="btn-icon">📥</span> Export CSV
     </button>
-    <button class="export-btn" (click)="fetchLineups(); fetchRumbleCounter()">
+    <button class="export-btn" (click)="fetchLineups(); fetchSuggestedCounter()">
       <span class="btn-icon">↺</span> Refresh Data
     </button>
   </div>
 </header>
 
-  <section class="rumble-counter-card" *ngIf="rumbleCounterLineup">
-    <div class="rumble-content">
-      <div class="rumble-badge-row">
-        <div class="rumble-avatar-pill">
-          <span class="bison-icon">🦬</span>
-          <span class="rumble-tag">Rumble's Suggested Counter</span>
+  <p class="error-message" *ngIf="suggestedCounterError">{{ suggestedCounterError }}</p>
+
+  <section class="suggested-counter-card" *ngIf="suggestedCounterLineup">
+    <div class="suggested-counter-content">
+      <div class="suggested-counter-badge-row">
+        <div class="suggested-counter-avatar-pill">
+          <span class="basketball-icon">🏀</span>
+          <span class="suggested-counter-tag">Suggested Counter Lineup</span>
         </div>
-        <div class="rumble-header-actions">
+        <div class="suggested-counter-header-actions">
           <span class="counter-archetype-tag">Target Matchup: Rebound-Heavy / Big Frontcourts</span>
           <button class="mini-calc-btn" (click)="openGlossary()">
             View Calculation ↗
@@ -48,40 +48,40 @@
         </div>
       </div>
 
-      <div class="rumble-body-grid">
-        <div class="rumble-personnel">
-          <span class="section-label">Recommended 5-Man Unit ({{ rumbleCounterLineup.team_name }})</span>
+      <div class="suggested-counter-body-grid">
+        <div class="suggested-counter-personnel">
+          <span class="section-label">Recommended 5-Man Unit ({{ suggestedCounterLineup.team_name }})</span>
           <div class="personnel-chips">
-            <div *ngFor="let player of rumbleCounterLineup.players" class="player-profile-badge">
+            <div *ngFor="let player of suggestedCounterLineup.players" class="player-profile-badge">
               <span class="player-number">#</span>
               <span class="player-name">{{ player.name }}</span>
             </div>
           </div>
         </div>
 
-        <div class="rumble-metrics">
+        <div class="suggested-counter-metrics">
           <div class="stat-pill" (click)="openGlossary()" title="Click to view DREB% calculation">
             <span class="stat-lbl">DREB% ⓘ</span>
-            <span class="stat-val highlight">{{ rumbleCounterLineup.defensive_dreb_pct | number:'1.1-1' }}%</span>
+            <span class="stat-val highlight">{{ suggestedCounterLineup.defensive_dreb_pct | number:'1.1-1' }}%</span>
           </div>
           <div class="stat-pill" (click)="openGlossary()" title="Click to view OREB% calculation">
             <span class="stat-lbl">OREB% ⓘ</span>
-            <span class="stat-val">{{ rumbleCounterLineup.offensive_oreb_pct | number:'1.1-1' }}%</span>
+            <span class="stat-val">{{ suggestedCounterLineup.offensive_oreb_pct | number:'1.1-1' }}%</span>
           </div>
           <div class="stat-pill" (click)="openGlossary()" title="Click to view Net Rating calculation">
             <span class="stat-lbl">Net Rating ⓘ</span>
-            <span class="stat-val pos">+{{ rumbleCounterLineup.net_rating | number:'1.1-1' }}</span>
+            <span class="stat-val pos">+{{ suggestedCounterLineup.net_rating | number:'1.1-1' }}</span>
           </div>
           <div class="stat-pill" (click)="openGlossary()" title="Click to view Forced TOV% calculation">
             <span class="stat-lbl">Forced TOV% ⓘ</span>
-            <span class="stat-val">{{ rumbleCounterLineup.defensive_tov_pct | number:'1.1-1' }}%</span>
+            <span class="stat-val">{{ suggestedCounterLineup.defensive_tov_pct | number:'1.1-1' }}%</span>
           </div>
         </div>
       </div>
 
-      <div class="rumble-tactical-briefing">
+      <div class="suggested-counter-tactical-briefing">
         <strong>Coaching Matchup Note:</strong>
-        This 5-man rotation counters physical, rebounding-focused frontcourts by securing {{ rumbleCounterLineup.defensive_dreb_pct | number:'1.1-1' }}% of defensive rebounding opportunities while maintaining a +{{ rumbleCounterLineup.net_rating | number:'1.1-1' }} Net Rating. By generating a {{ rumbleCounterLineup.defensive_tov_pct | number:'1.1-1' }}% opponent turnover rate, this group neutralizes second-chance putbacks and creates transition scoring opportunities against slower lineups.
+        This 5-man rotation counters physical, rebounding-focused frontcourts by securing {{ suggestedCounterLineup.defensive_dreb_pct | number:'1.1-1' }}% of defensive rebounding opportunities while maintaining a +{{ suggestedCounterLineup.net_rating | number:'1.1-1' }} Net Rating. By generating a {{ suggestedCounterLineup.defensive_tov_pct | number:'1.1-1' }}% opponent turnover rate, this group neutralizes second-chance putbacks and creates transition scoring opportunities against slower lineups.
       </div>
     </div>
   </section>
@@ -409,7 +409,7 @@
     <div class="glossary-modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title-group">
-          <h3>FiveCast Metric Glossary & Calculation Key</h3>
+          <h3>NBA Metric Glossary & Calculation Key</h3>
           <p>Analytical reference formulas for coaching staff and front-office analysts</p>
         </div>
         <button class="modal-close-btn" (click)="closeGlossary()">✕</button>

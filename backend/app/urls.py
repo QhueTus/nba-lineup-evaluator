@@ -15,15 +15,15 @@ Including another URLconf
 """
 
 from django.urls import path
-from app.views.lineups import LineupsLeagueSummary, RumblesCounterLineup
+from app.views.lineups import LineupsLeagueSummary, SuggestedCounterLineup
 
 urlpatterns = [
     path(
         "api/v1/lineups", LineupsLeagueSummary.as_view(), name="lineups-league-summary"
     ),
     path(
-        "api/v1/lineups/rumble-counter",
-        RumblesCounterLineup.as_view(),
-        name="rumble-counter-lineup",
+        "api/v1/lineups/suggested-counter",
+        SuggestedCounterLineup.as_view(),
+        name="suggested-counter-lineup",
     ),
 ]

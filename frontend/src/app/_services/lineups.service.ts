@@ -110,10 +110,10 @@ export class LineupsService extends BaseService {
     );
   }
   
-  getRumblesCounterLineup(): Observable<LineupSummaryRecord | null> {
-  const endpoint = `${this.baseUrl}/lineups/rumble-counter`;
-  return this.get(endpoint).pipe(
-    map((data) => (data as LineupSummaryRecord) || null)
-  );
-}
+  getSuggestedCounterLineup(): Observable<LineupSummaryRecord | null> {
+    const endpoint = `${this.baseUrl}/lineups/suggested-counter`;
+    return this.get(endpoint).pipe(
+      map((data) => (data as LineupSummaryRecord) || null),
+    );
+  }
 }

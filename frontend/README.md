@@ -36,6 +36,17 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## Deployment configuration
+
+The frontend reads `BACKEND_PUBLIC_DOMAIN` at runtime. Set it on the frontend service to the backend's public origin, without an `/api/v1` suffix (for example, `https://your-backend.example.com`). The frontend does not need to be rebuilt when this value changes.
+
+Set these on the backend service:
+
+- `DATABASE_URL`
+- `DJANGO_SECRET_KEY`
+- `ALLOWED_HOSTS` to the backend's public hostname(s)
+- `CORS_ALLOWED_ORIGINS` to the frontend's public origin(s)
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:

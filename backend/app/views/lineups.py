@@ -6,18 +6,18 @@ from rest_framework.views import APIView
 
 from app.helpers.lineups import (
     get_lineup_league_summary_stats,
-    get_rumbles_counter_lineup,
+    get_suggested_counter_lineup,
 )
 
 LOGGER = logging.getLogger("django")
 
 
-class RumblesCounterLineup(APIView):
+class SuggestedCounterLineup(APIView):
     logger = LOGGER
 
     def get(self, request):
-        """Return Rumble's suggested counter-lineup."""
-        counter_lineup = get_rumbles_counter_lineup()
+        """Return the data-driven suggested counter-lineup."""
+        counter_lineup = get_suggested_counter_lineup()
         return Response(counter_lineup or {})
 
 

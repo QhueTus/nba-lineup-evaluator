@@ -1,8 +1,10 @@
-// Brand Color System
-$thunder-navy: #002D62;
-$thunder-blue: #007AC1;
-$thunder-orange: #EF3B24;
-$thunder-yellow: #FDBB30;
+@use 'sass:color';
+
+// Brand color system
+$brand-navy: #002D62;
+$brand-blue: #007AC1;
+$brand-orange: #EF3B24;
+$brand-gold: #FDBB30;
 $dark-surface: #0B192C;
 $card-bg: #FFFFFF;
 $slate-50: #F8FAFC;
@@ -36,7 +38,7 @@ $neg-red-text: #B91C1C;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: linear-gradient(135deg, $thunder-navy 0%, #001A38 100%);
+  background: linear-gradient(135deg, $brand-navy 0%, #001A38 100%);
   color: #FFFFFF;
   padding: 20px 28px;
   border-radius: 14px;
@@ -73,7 +75,7 @@ $neg-red-text: #B91C1C;
         display: flex;
         align-items: center;
         justify-content: center;
-        background-color: $thunder-orange;
+        background-color: $brand-orange;
         color: #FFFFFF;
         font-weight: 900;
         font-size: 14px;
@@ -97,7 +99,7 @@ $neg-red-text: #B91C1C;
         }
 
         .platform-tag {
-          background: $thunder-blue;
+          background: $brand-blue;
           color: #FFFFFF;
           font-size: 11px;
           font-weight: 800;
@@ -145,8 +147,8 @@ $neg-red-text: #B91C1C;
     gap: 8px;
 
     &:hover {
-      background: $thunder-blue;
-      border-color: $thunder-blue;
+      background: $brand-blue;
+      border-color: $brand-blue;
     }
   }
 }
@@ -169,8 +171,8 @@ $neg-red-text: #B91C1C;
   overflow: hidden;
 
   &.primary-border { border-top: 4px solid $pos-green-text; }
-  &.orange-border { border-top: 4px solid $thunder-orange; }
-  &.blue-border { border-top: 4px solid $thunder-blue; }
+  &.orange-border { border-top: 4px solid $brand-orange; }
+  &.blue-border { border-top: 4px solid $brand-blue; }
 
   .kpi-header {
     display: flex;
@@ -206,8 +208,8 @@ $neg-red-text: #B91C1C;
     margin-bottom: 8px;
 
     &.positive { color: $pos-green-text; }
-    &.accent { color: $thunder-orange; }
-    &.blue { color: $thunder-blue; }
+    &.accent { color: $brand-orange; }
+    &.blue { color: $brand-blue; }
   }
 
   .kpi-team {
@@ -292,7 +294,7 @@ $neg-red-text: #B91C1C;
       .val-counter {
         font-size: 12px;
         font-weight: 800;
-        color: $thunder-blue;
+        color: $brand-blue;
       }
     }
 
@@ -320,7 +322,7 @@ $neg-red-text: #B91C1C;
       transition: all 0.15s ease;
 
       &.active {
-        background: $thunder-navy;
+        background: $brand-navy;
         color: #FFFFFF;
         box-shadow: 0 2px 4px rgba(0, 45, 98, 0.2);
       }
@@ -340,12 +342,12 @@ $neg-red-text: #B91C1C;
     transition: border-color 0.2s;
 
     &:focus {
-      border-color: $thunder-blue;
+      border-color: $brand-blue;
     }
   }
 
   .slider-input {
-    accent-color: $thunder-blue;
+    accent-color: $brand-blue;
     height: 6px;
     margin-top: 10px;
   }
@@ -403,19 +405,19 @@ $neg-red-text: #B91C1C;
       &.active {
         background: #FFFFFF;
         border-color: $slate-200;
-        color: $thunder-navy;
+        color: $brand-navy;
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
 
         .tab-dot {
-          background: $thunder-blue;
+          background: $brand-blue;
         }
       }
     }
   }
 }
 
-// Rumble Counter Card Styles
-.rumble-counter-card {
+// Suggested counter lineup card styles
+.suggested-counter-card {
   position: relative;
   background: linear-gradient(135deg, #0A192F 0%, #002D62 100%);
   border-radius: 14px;
@@ -426,7 +428,7 @@ $neg-red-text: #B91C1C;
   border: 1px solid rgba(0, 122, 193, 0.4);
   overflow: hidden;
 
-  .rumble-badge-row {
+  .suggested-counter-badge-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -435,7 +437,7 @@ $neg-red-text: #B91C1C;
     margin-bottom: 18px;
   }
 
-  .rumble-avatar-pill {
+  .suggested-counter-avatar-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -444,8 +446,8 @@ $neg-red-text: #B91C1C;
     padding: 6px 14px;
     border-radius: 20px;
 
-    .bison-icon { font-size: 18px; }
-    .rumble-tag {
+    .basketball-icon { font-size: 18px; }
+    .suggested-counter-tag {
       font-size: 13px;
       font-weight: 800;
       color: #FFA07A;
@@ -454,7 +456,7 @@ $neg-red-text: #B91C1C;
     }
   }
 
-  .rumble-header-actions {
+  .suggested-counter-header-actions {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -487,7 +489,7 @@ $neg-red-text: #B91C1C;
     }
   }
 
-  .rumble-body-grid {
+  .suggested-counter-body-grid {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
@@ -523,11 +525,11 @@ $neg-red-text: #B91C1C;
       font-weight: 700;
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 
-      .player-number { color: $thunder-orange; }
+      .player-number { color: $brand-orange; }
     }
   }
 
-  .rumble-metrics {
+  .suggested-counter-metrics {
     display: flex;
     gap: 12px;
     flex-wrap: wrap;
@@ -567,7 +569,7 @@ $neg-red-text: #B91C1C;
     }
   }
 
-  .rumble-tactical-briefing {
+  .suggested-counter-tactical-briefing {
     background: rgba(0, 0, 0, 0.25);
     border-left: 3px solid #38BDF8;
     padding: 12px 16px;
@@ -617,13 +619,13 @@ $neg-red-text: #B91C1C;
         cursor: pointer;
         user-select: none;
         &:hover {
-          color: $thunder-navy;
-          background: darken($slate-50, 2%);
+          color: $brand-navy;
+          background: color.adjust($slate-50, $lightness: -2%);
         }
       }
 
       .sort-icon {
-        color: $thunder-blue;
+        color: $brand-blue;
         font-size: 10px;
         margin-left: 4px;
       }
@@ -645,7 +647,7 @@ $neg-red-text: #B91C1C;
       .team-tag {
         font-weight: 800;
         font-size: 12px;
-        color: $thunder-navy;
+        color: $brand-navy;
       }
     }
 
@@ -699,7 +701,7 @@ $neg-red-text: #B91C1C;
     }
 
     .glass-highlight {
-      color: $thunder-blue;
+      color: $brand-blue;
       font-weight: 800;
     }
   }
@@ -761,7 +763,7 @@ $neg-red-text: #B91C1C;
       outline: none;
       cursor: pointer;
       &:focus {
-        border-color: $thunder-blue;
+        border-color: $brand-blue;
       }
     }
 
@@ -791,7 +793,7 @@ $neg-red-text: #B91C1C;
       &:hover:not(:disabled) {
         background: #F1F5F9;
         border-color: #94A3B8;
-        color: $thunder-navy;
+        color: $brand-navy;
       }
 
       &:disabled {
@@ -819,13 +821,13 @@ $neg-red-text: #B91C1C;
 
         &:hover:not(.active) {
           background: #E2E8F0;
-          color: $thunder-navy;
+          color: $brand-navy;
         }
 
         &.active {
-          background: $thunder-navy;
+          background: $brand-navy;
           color: #FFFFFF;
-          border-color: $thunder-navy;
+          border-color: $brand-navy;
         }
       }
     }
@@ -848,8 +850,8 @@ $neg-red-text: #B91C1C;
   transition: all 0.2s ease;
 
   &:hover {
-    background: $thunder-blue;
-    border-color: $thunder-blue;
+    background: $brand-blue;
+    border-color: $brand-blue;
   }
 }
 
@@ -882,7 +884,7 @@ $neg-red-text: #B91C1C;
   animation: modalFadeIn 0.2s ease-out;
 
   .modal-header {
-    background: $thunder-navy;
+    background: $brand-navy;
     color: #FFFFFF;
     padding: 20px 24px;
     display: flex;
@@ -916,7 +918,7 @@ $neg-red-text: #B91C1C;
       transition: background 0.2s;
 
       &:hover {
-        background: $thunder-orange;
+        background: $brand-orange;
       }
     }
   }
@@ -940,9 +942,9 @@ $neg-red-text: #B91C1C;
       transition: all 0.15s;
 
       &.active {
-        background: $thunder-blue;
+        background: $brand-blue;
         color: #FFFFFF;
-        border-color: $thunder-blue;
+        border-color: $brand-blue;
       }
     }
   }
@@ -972,7 +974,7 @@ $neg-red-text: #B91C1C;
         margin-bottom: 10px;
 
         .m-code {
-          background: $thunder-navy;
+          background: $brand-navy;
           color: #FFFFFF;
           font-weight: 900;
           font-size: 12px;
@@ -1025,10 +1027,10 @@ $neg-red-text: #B91C1C;
         background: #F0F9FF;
         padding: 6px 10px;
         border-radius: 6px;
-        border-left: 3px solid $thunder-blue;
+        border-left: 3px solid $brand-blue;
 
         strong {
-          color: $thunder-navy;
+          color: $brand-navy;
         }
       }
     }

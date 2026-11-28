@@ -264,7 +264,7 @@ def get_lineup_league_summary_stats(
     return results
 
 
-def get_rumbles_counter_lineup() -> LineupRecord | None:
+def get_suggested_counter_lineup() -> LineupRecord | None:
     five_man_lineups = get_lineup_league_summary_stats(lineup_size=5, min_possessions=1)
     if not five_man_lineups:
         return None
