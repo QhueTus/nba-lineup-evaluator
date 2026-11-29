@@ -25,11 +25,12 @@ Each lineup record includes summed box-score stats for both ends, plus derived m
 - Turnover rate (committed and forced)
 - OREB% / DREB% (rebounds over rebound opportunities)
 
-`GET /api/v1/lineups/suggested-counter` scores every 5-man unit on defensive rebounding, net rating and forced turnovers, and returns the lineup best suited to beating big, glass-crashing frontcourts.
+`GET /api/v1/lineups/suggested-counter` scores eligible 5-man units on defensive and offensive rebounding, net rating and forced turnovers, and returns the lineup best suited to beating big, glass-crashing frontcourts. Lineups need at least 30 total possessions by default, which you can change with `min_possessions` (1 or higher). It returns `{}` if none qualify.
 
 ### Dashboard
 - Sortable, filterable lineup table with lineup-size, team and minimum-possession filters
 - Suggested counter-lineup card with a short coaching note
+- Highlight cards for net rating, offensive rating and DREB%, limited to lineups with at least 30 total possessions (the table still shows smaller samples)
 - Metric glossary modal listing each formula
 - CSV export of the current filtered view
 - Raw API response viewer at `/lineups-summary-api`
@@ -90,7 +91,7 @@ Set these in the Vercel project before the first deploy:
 
 - `DATABASE_URL`: a hosted PostgreSQL database
 - `DJANGO_SECRET_KEY`: required whenever `DEBUG` is off
-- `ALLOWED_HOSTS`: only needed for custom domains. Vercel's own hostnames are added automatically when access to system environment variables is enabled in the project settings.
+- `ALLOWED_HOSTS`: the site's main `.vercel.app` hostname and any custom domains, separated by commas, without `https://` (for example, `your-project.vercel.app`). When access to system environment variables is enabled, the hostnames in Vercel's deployment, branch and production URL variables are added too, but the production one may not be the domain you use. Redeploy after changing it.
 
 Before using the app, create the `app` schema in that database, then run the migrations and ingest script against it.
 

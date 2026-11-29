@@ -50,7 +50,7 @@
 
       <div class="suggested-counter-body-grid">
         <div class="suggested-counter-personnel">
-          <span class="section-label">Recommended 5-Man Unit ({{ suggestedCounterLineup.team_name }})</span>
+          <span class="section-label">Recommended 5-Man Unit ({{ suggestedCounterLineup.team_name }}) &bull; {{ suggestedCounterLineup.total_possessions }} Possessions ({{ highlightMinPossessions }} Minimum)</span>
           <div class="personnel-chips">
             <div *ngFor="let player of suggestedCounterLineup.players" class="player-profile-badge">
               <span class="player-number">#</span>
@@ -70,7 +70,7 @@
           </div>
           <div class="stat-pill" (click)="openGlossary()" title="Click to view Net Rating calculation">
             <span class="stat-lbl">Net Rating ⓘ</span>
-            <span class="stat-val pos">+{{ suggestedCounterLineup.net_rating | number:'1.1-1' }}</span>
+            <span class="stat-val" [class.pos]="suggestedCounterLineup.net_rating > 0">{{ suggestedCounterLineup.net_rating > 0 ? '+' : '' }}{{ suggestedCounterLineup.net_rating | number:'1.1-1' }}</span>
           </div>
           <div class="stat-pill" (click)="openGlossary()" title="Click to view Forced TOV% calculation">
             <span class="stat-lbl">Forced TOV% ⓘ</span>
@@ -81,18 +81,28 @@
 
       <div class="suggested-counter-tactical-briefing">
         <strong>Coaching Matchup Note:</strong>
-        This 5-man rotation counters physical, rebounding-focused frontcourts by securing {{ suggestedCounterLineup.defensive_dreb_pct | number:'1.1-1' }}% of defensive rebounding opportunities while maintaining a +{{ suggestedCounterLineup.net_rating | number:'1.1-1' }} Net Rating. By generating a {{ suggestedCounterLineup.defensive_tov_pct | number:'1.1-1' }}% opponent turnover rate, this group neutralizes second-chance putbacks and creates transition scoring opportunities against slower lineups.
+        Among 5-man lineups with at least {{ highlightMinPossessions }} possessions, this group ranks first on a weighted score of rebounding, net rating and forced turnovers. Across {{ suggestedCounterLineup.total_possessions }} possessions, it secured {{ suggestedCounterLineup.defensive_dreb_pct | number:'1.1-1' }}% of defensive and {{ suggestedCounterLineup.offensive_oreb_pct | number:'1.1-1' }}% of offensive rebounding opportunities, with a net rating of {{ suggestedCounterLineup.net_rating > 0 ? '+' : '' }}{{ suggestedCounterLineup.net_rating | number:'1.1-1' }}.
+        <ng-container *ngIf="suggestedCounterLineup.defensive_tov_pct > 0; else noForcedTurnovers">
+          Opponents turned the ball over on {{ suggestedCounterLineup.defensive_tov_pct | number:'1.1-1' }}% of their possessions.
+        </ng-container>
+        <ng-template #noForcedTurnovers>It did not force any turnovers in this sample.</ng-template>
       </div>
     </div>
   </section>
 
-  <section class="kpi-deck" *ngIf="lineups.length > 0">
+  <p class="highlight-note" *ngIf="lineups.length > 0">
+    {{ topNetRatingLineup
+      ? 'Highlights include lineups with at least ' + highlightCutoff + ' total possessions. The table follows your filters.'
+      : 'No lineups matching these filters have at least ' + highlightCutoff + ' total possessions, so there are no highlights to show.' }}
+  </p>
+
+  <section class="kpi-deck" *ngIf="topNetRatingLineup">
     <div class="kpi-panel primary-border" *ngIf="topNetRatingLineup">
       <div class="kpi-header">
         <span class="kpi-title">Highest Net Rating Lineup</span>
         <span class="kpi-tag success">Top Differential</span>
       </div>
-      <div class="kpi-metric positive">+{{ topNetRatingLineup.net_rating | number:'1.1-1' }}</div>
+      <div class="kpi-metric" [class.positive]="topNetRatingLineup.net_rating > 0">{{ topNetRatingLineup.net_rating > 0 ? '+' : '' }}{{ topNetRatingLineup.net_rating | number:'1.1-1' }}</div>
       <div class="kpi-team">
         <strong>{{ topNetRatingLineup.team_name }}</strong>
         <span class="pill-poss">{{ topNetRatingLineup.total_possessions }} Possessions</span>

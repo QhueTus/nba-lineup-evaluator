@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from app.helpers.lineups import (
+    DEFAULT_COUNTER_MIN_POSSESSIONS,
     get_lineup_league_summary_stats,
     get_suggested_counter_lineup,
 )
@@ -17,7 +18,14 @@ class SuggestedCounterLineup(APIView):
 
     def get(self, request):
         """Return the data-driven suggested counter-lineup."""
-        counter_lineup = get_suggested_counter_lineup()
+        counter_lineup = get_suggested_counter_lineup(
+            min_possessions=_parse_int_query_param(
+                request,
+                key="min_possessions",
+                default=DEFAULT_COUNTER_MIN_POSSESSIONS,
+                minimum=1,
+            )
+        )
         return Response(counter_lineup or {})
 
 
