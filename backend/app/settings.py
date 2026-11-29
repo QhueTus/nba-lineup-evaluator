@@ -28,8 +28,8 @@ ALLOWED_HOSTS = [
     host.strip() for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()
 ]
 
-# Vercel sets these to the deployment's own hostnames (no scheme). Custom domains
-# still need to be listed in ALLOWED_HOSTS.
+# Vercel can set these to the deployment's hostnames (no scheme), but they may not
+# include the public domain. List that domain in ALLOWED_HOSTS.
 for _vercel_host_var in (
     "VERCEL_URL",
     "VERCEL_BRANCH_URL",

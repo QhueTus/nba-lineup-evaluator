@@ -154,6 +154,12 @@ $neg-red-text: #B91C1C;
 }
 
 // KPI Highlights Deck
+.highlight-note {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: $slate-600;
+}
+
 .kpi-deck {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));

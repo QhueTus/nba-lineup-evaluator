@@ -110,10 +110,15 @@ export class LineupsService extends BaseService {
     );
   }
   
-  getSuggestedCounterLineup(): Observable<LineupSummaryRecord | null> {
+  getSuggestedCounterLineup(minPossessions: number): Observable<LineupSummaryRecord | null> {
     const endpoint = `${this.baseUrl}/lineups/suggested-counter`;
-    return this.get(endpoint).pipe(
-      map((data) => (data as LineupSummaryRecord) || null),
+    const params = this.buildQueryParams({ min_possessions: minPossessions });
+    return this.get(endpoint, params).pipe(
+      // The API returns {} when no lineup meets the possession cutoff.
+      map((data) => {
+        const lineup = data as LineupSummaryRecord | null;
+        return lineup?.players?.length ? lineup : null;
+      }),
     );
   }
 }

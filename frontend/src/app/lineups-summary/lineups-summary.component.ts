@@ -32,6 +32,9 @@ export class LineupsSummaryComponent implements OnInit {
   errorMessage = '';
   suggestedCounterError = '';
 
+  // Highlights skip small samples. The table below them still shows every lineup.
+  readonly highlightMinPossessions = 30;
+
   suggestedCounterLineup: LineupSummaryRecord | null = null;
   showGlossary = false;
   glossaryActiveCategory: string = 'All';
@@ -164,14 +167,14 @@ export class LineupsSummaryComponent implements OnInit {
   }
 
   fetchSuggestedCounter(): void {
-    this.lineupsService.getSuggestedCounterLineup().subscribe({
+    this.lineupsService.getSuggestedCounterLineup(this.highlightMinPossessions).subscribe({
       next: (data) => {
         this.suggestedCounterLineup = data;
         this.suggestedCounterError = '';
         this.cdr.markForCheck();
       },
       error: (err) => {
-        this.suggestedCounterLineup = this.topReboundLineup;
+        this.suggestedCounterLineup = null;
         this.suggestedCounterError =
           err?.errorMessages?.[0] || 'Failed to retrieve the suggested counter lineup.';
         this.cdr.markForCheck();
@@ -327,18 +330,29 @@ export class LineupsSummaryComponent implements OnInit {
     return this.metricsGlossary.filter(m => m.category === this.glossaryActiveCategory);
   }
 
+  // Follows the table's filter when that is stricter than the highlight cutoff.
+  get highlightCutoff(): number {
+    return Math.max(this.highlightMinPossessions, Number(this.minPossessions) || 0);
+  }
+
   get topNetRatingLineup(): LineupSummaryRecord | null {
-    if (!this.lineups.length) return null;
-    return [...this.lineups].sort((a, b) => b.net_rating - a.net_rating)[0];
+    return this.topHighlightLineup('net_rating');
   }
 
   get topOffensiveLineup(): LineupSummaryRecord | null {
-    if (!this.lineups.length) return null;
-    return [...this.lineups].sort((a, b) => b.offensive_rating - a.offensive_rating)[0];
+    return this.topHighlightLineup('offensive_rating');
   }
 
   get topReboundLineup(): LineupSummaryRecord | null {
-    if (!this.lineups.length) return null;
-    return [...this.lineups].sort((a, b) => b.defensive_dreb_pct - a.defensive_dreb_pct)[0];
+    return this.topHighlightLineup('defensive_dreb_pct');
+  }
+
+  private topHighlightLineup(
+    metric: 'net_rating' | 'offensive_rating' | 'defensive_dreb_pct',
+  ): LineupSummaryRecord | null {
+    const eligible = this.lineups.filter(
+      (lineup) => lineup.total_possessions >= this.highlightCutoff,
+    );
+    return eligible.sort((a, b) => b[metric] - a[metric])[0] ?? null;
   }
 }
