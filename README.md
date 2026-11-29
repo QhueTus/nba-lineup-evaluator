@@ -4,7 +4,7 @@ A full-stack basketball analytics app that rolls possession-level play-by-play d
 
 - **Backend:** Django + Django REST Framework, PostgreSQL
 - **Frontend:** Angular + Angular Material
-- **Deploy:** Railway (Gunicorn + WhiteNoise on the backend, Express static server on the frontend)
+- **Deploy:** Vercel services (one project and domain), or Railway (separate services)
 
 ## Features
 
@@ -82,7 +82,21 @@ npm start                     # http://localhost:4200
 
 ## Deployment
 
-The app is set up for Railway with a Postgres service, a `backend` service (root `backend/`) and a `frontend` service (root `frontend/`).
+### Vercel
+
+`vercel.json` deploys both apps as one project: `/api/*` goes to the `backend` service (Django) and everything else goes to the `frontend` service (Angular). The browser calls the API on the same domain, so leave `BACKEND_PUBLIC_DOMAIN` unset.
+
+Set these in the Vercel project before the first deploy:
+
+- `DATABASE_URL`: a hosted PostgreSQL database
+- `DJANGO_SECRET_KEY`: required whenever `DEBUG` is off
+- `ALLOWED_HOSTS`: only needed for custom domains. Vercel's own hostnames are added automatically when access to system environment variables is enabled in the project settings.
+
+Before using the app, create the `app` schema in that database, then run the migrations and ingest script against it.
+
+### Railway
+
+The app is also set up for Railway with a Postgres service, a `backend` service (root `backend/`) and a `frontend` service (root `frontend/`).
 
 **Backend variables:** `DATABASE_URL`, `DJANGO_SECRET_KEY`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `DJANGO_SETTINGS_MODULE=app.settings`
 

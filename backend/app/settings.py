@@ -28,6 +28,17 @@ ALLOWED_HOSTS = [
     host.strip() for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()
 ]
 
+# Vercel sets these to the deployment's own hostnames (no scheme). Custom domains
+# still need to be listed in ALLOWED_HOSTS.
+for _vercel_host_var in (
+    "VERCEL_URL",
+    "VERCEL_BRANCH_URL",
+    "VERCEL_PROJECT_PRODUCTION_URL",
+):
+    _vercel_host = os.getenv(_vercel_host_var, "").strip()
+    if _vercel_host and _vercel_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_vercel_host)
+
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
@@ -107,7 +118,12 @@ DATABASES = {
 # Preserve 'app' schema search_path if your tables were created in the 'app' schema.
 # This is only relevant for PostgreSQL-backed installs.
 if DATABASES["default"].get("ENGINE", "").endswith("postgresql"):
-    DATABASES["default"]["OPTIONS"] = {"options": "-c search_path=app,public"}
+    # Add to the options parsed from DATABASE_URL (such as sslmode=require)
+    # instead of replacing them.
+    _db_options = DATABASES["default"].setdefault("OPTIONS", {})
+    _db_options["options"] = (
+        f"{_db_options.get('options', '')} -c search_path=app,public".strip()
+    )
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators

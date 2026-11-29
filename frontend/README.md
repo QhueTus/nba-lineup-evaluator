@@ -38,7 +38,9 @@ This will compile your project and store the build artifacts in the `dist/` dire
 
 ## Deployment configuration
 
-The frontend reads `BACKEND_PUBLIC_DOMAIN` at runtime. Set it on the frontend service to the backend's public origin, without an `/api/v1` suffix (for example, `https://your-backend.example.com`). The frontend does not need to be rebuilt when this value changes.
+On Vercel, the API shares the frontend's domain, so no frontend variables are needed. The settings below are for Railway or other split-domain deployments.
+
+The frontend reads `BACKEND_PUBLIC_DOMAIN` at runtime through `server.js`. Set it on the frontend service to the backend's public origin, without an `/api/v1` suffix (for example, `https://your-backend.example.com`). The frontend does not need to be rebuilt when this value changes.
 
 Set these on the backend service:
 

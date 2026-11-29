@@ -23,26 +23,15 @@ export class BaseService {
   constructor(protected http: HttpClient) {}
 
   protected get(url: string, params?: HttpParams): Observable<unknown> {
-    if (environment.production && !this.baseUrl) {
-      return throwError(() => ({
-        status: 0,
-        errorMessages: [
-          'Backend URL is not configured. Set BACKEND_PUBLIC_DOMAIN in the frontend deployment.',
-        ],
-      }));
-    }
-
     return this.http.get(url, { headers: this.headers, params }).pipe(catchError(this.getErrorHandler()));
   }
 
   private getBaseUrl(): string {
-    if (!environment.production) {
-      return 'http://127.0.0.1:8000/api/v1';
-    }
-
+    // With no domain configured, call the API on the current origin. Vercel's
+    // rewrites (or the ng serve proxy locally) route /api to the backend.
     const backendDomain =
       window.__APP_CONFIG__?.backendPublicDomain || environment.BACKEND_PUBLIC_DOMAIN;
-    return backendDomain ? `${backendDomain.replace(/\/+$/, '')}/api/v1` : '';
+    return `${backendDomain.replace(/\/+$/, '')}/api/v1`;
   }
 
   protected getErrorHandler() {

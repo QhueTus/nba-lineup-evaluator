@@ -14,6 +14,14 @@ app.get('/config.js', function (req, res) {
   res.type('application/javascript').send(`window.__APP_CONFIG__ = ${serializedConfig};`);
 });
 
+// This server does not host the API. Without this, a missing
+// BACKEND_PUBLIC_DOMAIN would return index.html for API requests.
+app.use('/api', function (req, res) {
+  res.status(503).json({
+    detail: 'Backend URL is not configured. Set BACKEND_PUBLIC_DOMAIN in the frontend deployment.',
+  });
+});
+
 app.use(express.static(distPath));
 app.get(/.*/, function (req, res) {
   res.sendFile(path.join(distPath, 'index.html'));
