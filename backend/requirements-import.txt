@@ -1,0 +1,4 @@
+# Only needed to import NBA data from your computer. The deployed API does not
+# use nba_api.
+-r requirements.txt
+nba_api==1.12.0
