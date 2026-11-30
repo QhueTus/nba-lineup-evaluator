@@ -41,10 +41,6 @@ STAT_FIELDS = [
     "transition_take_fouls",
 ]
 
-# Smaller samples produce extreme ratings (such as +300 from one possession), so
-# they are not recommended by default. The full lineup table still includes them.
-DEFAULT_COUNTER_MIN_POSSESSIONS = 30
-
 INDEX_MAP = {name: idx for idx, name in enumerate(STAT_FIELDS)}
 
 
@@ -266,23 +262,3 @@ def get_lineup_league_summary_stats(
 
     results.sort(key=lambda r: r.get(sort_key, 0) or 0, reverse=reverse_sort)
     return results
-
-
-def get_suggested_counter_lineup(
-    min_possessions: int = DEFAULT_COUNTER_MIN_POSSESSIONS,
-) -> LineupRecord | None:
-    five_man_lineups = get_lineup_league_summary_stats(
-        lineup_size=5, min_possessions=min_possessions
-    )
-    if not five_man_lineups:
-        return None
-
-    def calculate_counter_score(lineup: LineupRecord) -> float:
-        dreb_score = lineup.get("defensive_dreb_pct", 0.0) * 0.40
-        oreb_score = lineup.get("offensive_oreb_pct", 0.0) * 0.25
-        net_score = (lineup.get("net_rating", 0.0) / 2.0) * 0.20
-        tov_score = lineup.get("defensive_tov_pct", 0.0) * 0.15
-        return dreb_score + oreb_score + net_score + tov_score
-
-    best_counter = max(five_man_lineups, key=calculate_counter_score)
-    return best_counter

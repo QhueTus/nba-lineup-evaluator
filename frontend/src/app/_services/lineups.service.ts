@@ -41,6 +41,38 @@ export interface LineupSummaryRecord {
   defensive_fg3_pct: number;
 }
 
+export interface CounterType {
+  id: string;
+  label: string;
+  description: string;
+}
+
+export interface CounterStat {
+  label: string;
+  // null when the lineup has no attempts to measure
+  value: number | null;
+  unit: 'percent' | 'signed' | 'number' | 'ratio';
+  weight: number;
+  lower_is_better: boolean;
+}
+
+export interface SuggestedCounterLineup extends LineupSummaryRecord {
+  counter: {
+    type: string;
+    label: string;
+    description: string;
+    // false when the stat values are added directly instead of being ranked
+    ranked: boolean;
+    stats: CounterStat[];
+  };
+}
+
+export interface SuggestedCounterParams {
+  counterType: string;
+  minPossessions: number;
+  teamId?: string;
+}
+
 export interface LineupQueryParams {
   lineup_size?: number;
   min_possessions?: number;
@@ -110,13 +142,27 @@ export class LineupsService extends BaseService {
     );
   }
   
-  getSuggestedCounterLineup(minPossessions: number): Observable<LineupSummaryRecord | null> {
+  getCounterTypes(): Observable<CounterType[]> {
+    return this.get(`${this.baseUrl}/lineups/counter-types`).pipe(
+      map((data) => (data as CounterType[]) || []),
+    );
+  }
+
+  getSuggestedCounterLineup(
+    options: SuggestedCounterParams,
+  ): Observable<SuggestedCounterLineup | null> {
     const endpoint = `${this.baseUrl}/lineups/suggested-counter`;
-    const params = this.buildQueryParams({ min_possessions: minPossessions });
-    return this.get(endpoint, params).pipe(
+    const queryParams: Record<string, string | number> = {
+      counter_type: options.counterType,
+      min_possessions: options.minPossessions,
+    };
+    if (options.teamId) {
+      queryParams['team_id'] = options.teamId;
+    }
+    return this.get(endpoint, this.buildQueryParams(queryParams)).pipe(
       // The API returns {} when no lineup meets the possession cutoff.
       map((data) => {
-        const lineup = data as LineupSummaryRecord | null;
+        const lineup = data as SuggestedCounterLineup | null;
         return lineup?.players?.length ? lineup : null;
       }),
     );

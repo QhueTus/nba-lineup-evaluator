@@ -25,68 +25,88 @@
     <button class="glossary-btn" (click)="exportToCSV()" title="Export current filtered view to CSV">
       <span class="btn-icon">📥</span> Export CSV
     </button>
-    <button class="export-btn" (click)="fetchLineups(); fetchSuggestedCounter()">
+    <button class="export-btn" (click)="refreshData()">
       <span class="btn-icon">↺</span> Refresh Data
     </button>
   </div>
 </header>
 
-  <p class="error-message" *ngIf="suggestedCounterError">{{ suggestedCounterError }}</p>
-
-  <section class="suggested-counter-card" *ngIf="suggestedCounterLineup">
-    <div class="suggested-counter-content">
-      <div class="suggested-counter-badge-row">
-        <div class="suggested-counter-avatar-pill">
-          <span class="basketball-icon">🏀</span>
-          <span class="suggested-counter-tag">Suggested Counter Lineup</span>
-        </div>
-        <div class="suggested-counter-header-actions">
-          <span class="counter-archetype-tag">Target Matchup: Rebound-Heavy / Big Frontcourts</span>
-          <button class="mini-calc-btn" (click)="openGlossary()">
-            View Calculation ↗
-          </button>
-        </div>
+  <section class="suggested-counter-card" [attr.aria-busy]="isCounterLoading">
+    <div class="suggested-counter-badge-row">
+      <div class="suggested-counter-avatar-pill">
+        <span class="basketball-icon">🏀</span>
+        <span class="suggested-counter-tag">Suggested Counter Lineup</span>
       </div>
+      <div class="suggested-counter-header-actions">
+        <ng-container *ngIf="counterTypes.length">
+          <label class="counter-type-label" for="counterTypeSelect">Counter against</label>
+          <select
+            id="counterTypeSelect"
+            class="counter-type-select"
+            [(ngModel)]="selectedCounterType"
+            (ngModelChange)="fetchSuggestedCounter()"
+          >
+            <option *ngFor="let type of counterTypes" [value]="type.id">{{ type.label }}</option>
+          </select>
+        </ng-container>
+        <button class="mini-calc-btn" (click)="openGlossary()">
+          Stat Definitions ↗
+        </button>
+      </div>
+    </div>
 
-      <div class="suggested-counter-body-grid">
-        <div class="suggested-counter-personnel">
-          <span class="section-label">Recommended 5-Man Unit ({{ suggestedCounterLineup.team_name }}) &bull; {{ suggestedCounterLineup.total_possessions }} Possessions ({{ highlightMinPossessions }} Minimum)</span>
-          <div class="personnel-chips">
-            <div *ngFor="let player of suggestedCounterLineup.players" class="player-profile-badge">
-              <span class="player-number">#</span>
-              <span class="player-name">{{ player.name }}</span>
+    <div class="suggested-counter-result" [class.loading]="isCounterLoading" aria-live="polite">
+      <p class="suggested-counter-message" *ngIf="isCounterLoading && !suggestedCounterLineup">
+        Finding the best counter lineup...
+      </p>
+      <p class="suggested-counter-message" *ngIf="suggestedCounterError">{{ suggestedCounterError }}</p>
+      <p
+        class="suggested-counter-message"
+        *ngIf="!isCounterLoading && !suggestedCounterError && !suggestedCounterLineup"
+      >
+        No 5-man lineups {{ counterTeamName ? 'from ' + counterTeamName + ' ' : '' }}have at least {{ highlightMinPossessions }} total possessions, so there is no counter lineup to show.
+      </p>
+
+      <ng-container *ngIf="suggestedCounterLineup as lineup">
+        <div class="suggested-counter-body-grid">
+          <div class="suggested-counter-personnel">
+            <span class="section-label">Recommended 5-Man Unit ({{ lineup.team_name }}) &bull; {{ lineup.total_possessions }} Possessions ({{ highlightMinPossessions }} Minimum)</span>
+            <div class="personnel-chips">
+              <div *ngFor="let player of lineup.players" class="player-profile-badge">
+                <span class="player-number">#</span>
+                <span class="player-name">{{ player.name }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="suggested-counter-metrics">
+            <div
+              *ngFor="let stat of lineup.counter.stats"
+              class="stat-pill"
+              (click)="openGlossary()"
+              title="Click to view stat definitions"
+            >
+              <span class="stat-lbl">{{ stat.label }}{{ stat.lower_is_better ? ' ↓' : '' }}</span>
+              <span class="stat-val" [class.pos]="stat.unit === 'signed' && (stat.value ?? 0) > 0">{{ formatCounterStat(stat) }}</span>
+              <span class="stat-weight">{{ stat.weight | percent }} weight</span>
             </div>
           </div>
         </div>
 
-        <div class="suggested-counter-metrics">
-          <div class="stat-pill" (click)="openGlossary()" title="Click to view DREB% calculation">
-            <span class="stat-lbl">DREB% ⓘ</span>
-            <span class="stat-val highlight">{{ suggestedCounterLineup.defensive_dreb_pct | number:'1.1-1' }}%</span>
-          </div>
-          <div class="stat-pill" (click)="openGlossary()" title="Click to view OREB% calculation">
-            <span class="stat-lbl">OREB% ⓘ</span>
-            <span class="stat-val">{{ suggestedCounterLineup.offensive_oreb_pct | number:'1.1-1' }}%</span>
-          </div>
-          <div class="stat-pill" (click)="openGlossary()" title="Click to view Net Rating calculation">
-            <span class="stat-lbl">Net Rating ⓘ</span>
-            <span class="stat-val" [class.pos]="suggestedCounterLineup.net_rating > 0">{{ suggestedCounterLineup.net_rating > 0 ? '+' : '' }}{{ suggestedCounterLineup.net_rating | number:'1.1-1' }}</span>
-          </div>
-          <div class="stat-pill" (click)="openGlossary()" title="Click to view Forced TOV% calculation">
-            <span class="stat-lbl">Forced TOV% ⓘ</span>
-            <span class="stat-val">{{ suggestedCounterLineup.defensive_tov_pct | number:'1.1-1' }}%</span>
-          </div>
+        <div class="suggested-counter-tactical-briefing">
+          <strong>Coaching Matchup Note:</strong>
+          Among {{ counterTeamName ? counterTeamName + ' ' : '' }}5-man lineups with at least {{ highlightMinPossessions }} total possessions, this group scores highest for countering {{ lineup.counter.label | lowercase }}. {{ lineup.counter.description }}
+          <span class="counter-method" *ngIf="lineup.counter.ranked; else directScore">
+            Each stat is ranked against every qualifying lineup in the league, then combined using the weights shown.<ng-container *ngIf="hasLowerIsBetter(lineup)"> ↓ means lower is better.</ng-container>
+          </span>
+          <ng-template #directScore>
+            <span class="counter-method">The stats are added together using the weights shown, after net rating is cut in half.</span>
+          </ng-template>
+          <span class="counter-method">
+            This lineup's stats come from {{ lineup.offensive_possessions }} offensive and {{ lineup.defensive_possessions }} defensive possessions, so treat them as a guide rather than a prediction.
+          </span>
         </div>
-      </div>
-
-      <div class="suggested-counter-tactical-briefing">
-        <strong>Coaching Matchup Note:</strong>
-        Among 5-man lineups with at least {{ highlightMinPossessions }} possessions, this group ranks first on a weighted score of rebounding, net rating and forced turnovers. Across {{ suggestedCounterLineup.total_possessions }} possessions, it secured {{ suggestedCounterLineup.defensive_dreb_pct | number:'1.1-1' }}% of defensive and {{ suggestedCounterLineup.offensive_oreb_pct | number:'1.1-1' }}% of offensive rebounding opportunities, with a net rating of {{ suggestedCounterLineup.net_rating > 0 ? '+' : '' }}{{ suggestedCounterLineup.net_rating | number:'1.1-1' }}.
-        <ng-container *ngIf="suggestedCounterLineup.defensive_tov_pct > 0; else noForcedTurnovers">
-          Opponents turned the ball over on {{ suggestedCounterLineup.defensive_tov_pct | number:'1.1-1' }}% of their possessions.
-        </ng-container>
-        <ng-template #noForcedTurnovers>It did not force any turnovers in this sample.</ng-template>
-      </div>
+      </ng-container>
     </div>
   </section>
 
@@ -162,7 +182,7 @@
 
       <div class="filter-item">
         <label for="teamSelect">Team Selection</label>
-        <select id="teamSelect" class="form-input" [(ngModel)]="selectedTeam" (change)="onFilterChange()">
+        <select id="teamSelect" class="form-input" [(ngModel)]="selectedTeam" (change)="onTeamChange()">
           <option *ngFor="let team of teams" [value]="team.id">{{ team.name }}</option>
         </select>
       </div>
@@ -427,7 +447,7 @@
 
       <div class="category-filter-pills">
         <button 
-          *ngFor="let cat of ['All', 'Efficiency', 'Four Factors', 'Shooting & Spacing']"
+          *ngFor="let cat of glossaryCategories"
           [class.active]="glossaryActiveCategory === cat"
           (click)="glossaryActiveCategory = cat"
           class="cat-pill">
