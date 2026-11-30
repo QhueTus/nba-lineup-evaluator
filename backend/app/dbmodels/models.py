@@ -10,6 +10,10 @@ class Game(models.Model):
 
     id = models.UUIDField(primary_key=True)
     date = models.DateField(null=False, db_index=True)
+    # Such as 2025-26. Blank for the sample data.
+    season = models.CharField(max_length=7, blank=True, default='', db_default='')
+    # 'nba' or 'sample'. The dashboard uses this to credit NBA.com.
+    source = models.CharField(max_length=20, default='sample', db_default='sample')
 
 
 class Team(models.Model):

@@ -15,6 +15,7 @@ Including another URLconf
 """
 
 from django.urls import path
+from app.views.dataset import DatasetSummary
 from app.views.lineups import (
     CounterTypes,
     LineupsLeagueSummary,
@@ -22,6 +23,7 @@ from app.views.lineups import (
 )
 
 urlpatterns = [
+    path("api/v1/dataset", DatasetSummary.as_view(), name="dataset-summary"),
     path(
         "api/v1/lineups", LineupsLeagueSummary.as_view(), name="lineups-league-summary"
     ),

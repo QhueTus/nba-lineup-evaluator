@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnIni
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { DatasetService, DatasetSummary } from '../_services/dataset.service';
 import {
   CounterStat,
   CounterType,
@@ -29,6 +30,7 @@ export interface MetricDefinition {
 })
 export class LineupsSummaryComponent implements OnInit, OnDestroy {
   private readonly lineupsService = inject(LineupsService);
+  private readonly datasetService = inject(DatasetService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   // Keep both the raw aggregate set and the filtered view so sorting, searching,
@@ -66,12 +68,9 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
   pageSize = 10;
   readonly pageSizeOptions = [10, 25, 50];
 
-  readonly teams = [
-    { id: '', name: 'All Teams' },
-    { id: '11c7d162-14cb-5371-aeac-0c06dcdd6418', name: 'Tune Squad' },
-    { id: '3c700625-848c-5afd-88c1-5cb60b0d5834', name: 'Justice League' },
-    { id: '36e29cdb-520a-58bb-9608-6bf9522decb6', name: 'The Avengers' },
-  ];
+  // Stays null until it loads, or if it cannot be loaded.
+  dataset: DatasetSummary | null = null;
+  teams = [{ id: '', name: 'All Teams' }];
 
   readonly metricsGlossary: MetricDefinition[] = [
     {
@@ -189,9 +188,22 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
   }
 
   refreshData(): void {
+    this.fetchDataset();
     this.fetchLineups();
     this.fetchCounterTypes();
     this.fetchSuggestedCounter();
+  }
+
+  fetchDataset(): void {
+    this.datasetService.summary$.subscribe({
+      next: (dataset) => {
+        this.dataset = dataset;
+        this.teams = [{ id: '', name: 'All Teams' }, ...dataset.teams];
+        this.cdr.markForCheck();
+      },
+      // Lineups still load, but only the All Teams option is available.
+      error: () => {},
+    });
   }
 
   fetchCounterTypes(): void {
@@ -410,6 +422,15 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
       Number(r.defensive_dreb_pct ?? 0).toFixed(1) + '%',
       (Number(r.offensive_ts_pct ?? 0) * 100).toFixed(1) + '%'
     ]);
+
+    // Keep the credit with exported NBA data, or if the source is unknown.
+    if (this.dataset?.source !== 'sample') {
+      const source = this.dataset ? 'Statistics from' : 'Statistics may be from';
+      rows.push([
+        `"${source} NBA.com (https://www.nba.com/), retrieved with nba_api (https://github.com/swar/nba_api). ` +
+          'Lineup metrics are calculated by this project and are not official NBA statistics."',
+      ]);
+    }
 
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
     const encodedUri = encodeURI(csvContent);
