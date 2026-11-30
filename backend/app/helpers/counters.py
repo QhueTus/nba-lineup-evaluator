@@ -8,6 +8,7 @@ weighted stat values directly.
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -227,14 +228,14 @@ def get_counter_types() -> list[dict[str, str]]:
 
 def _ranks(values: list[float | None], lower_is_better: bool) -> list[float]:
     """Rank each value from 0 (worst) to 1 (best). Ties share the middle rank."""
-    known = [v for v in values if v is not None]
+    known = sorted(v for v in values if v is not None)
     ranks = []
     for value in values:
         if value is None:
             ranks.append(NEUTRAL_RANK)
             continue
-        below = sum(v < value for v in known)
-        tied = sum(v == value for v in known)
+        below = bisect_left(known, value)
+        tied = bisect_right(known, value) - below
         rank = (below + 0.5 * tied) / len(known)
         ranks.append(1.0 - rank if lower_is_better else rank)
     return ranks
@@ -304,8 +305,11 @@ def get_suggested_counter_lineup(
     counter_type: str = DEFAULT_COUNTER_TYPE,
     min_possessions: int = DEFAULT_COUNTER_MIN_POSSESSIONS,
     team_id: str | None = None,
+    season: str | None = None,
 ) -> LineupRecord | None:
+    # With no season, this uses the newest one. It never combines seasons.
+    season_filter = {} if season is None else {"season": season}
     lineups = get_lineup_league_summary_stats(
-        lineup_size=5, min_possessions=min_possessions
+        lineup_size=5, min_possessions=min_possessions, **season_filter
     )
     return pick_counter_lineup(lineups, COUNTER_TYPES_BY_ID[counter_type], team_id)

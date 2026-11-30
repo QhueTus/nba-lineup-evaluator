@@ -18,6 +18,8 @@ from django.urls import path
 from app.views.dataset import DatasetSummary
 from app.views.lineups import (
     CounterTypes,
+    LineupHighlights,
+    LineupsExport,
     LineupsLeagueSummary,
     SuggestedCounterLineup,
 )
@@ -27,6 +29,12 @@ urlpatterns = [
     path(
         "api/v1/lineups", LineupsLeagueSummary.as_view(), name="lineups-league-summary"
     ),
+    path(
+        "api/v1/lineups/highlights",
+        LineupHighlights.as_view(),
+        name="lineup-highlights",
+    ),
+    path("api/v1/lineups/export", LineupsExport.as_view(), name="lineups-export"),
     path(
         "api/v1/lineups/counter-types", CounterTypes.as_view(), name="counter-types"
     ),

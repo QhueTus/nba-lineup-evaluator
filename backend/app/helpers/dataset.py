@@ -9,17 +9,26 @@ from django.db.models import Count, Max, Min
 from app.models import Game, Team
 
 
+def get_data_source() -> str:
+    """Return 'nba', 'sample' or, if a game has any other source, 'unknown'."""
+    sources = set(Game.objects.order_by().values_list("source", flat=True).distinct())
+    # Credit NBA.com if any of the loaded games came from it.
+    if "nba" in sources:
+        return "nba"
+    return "sample" if sources <= {"sample"} else "unknown"
+
+
 def get_dataset_summary() -> dict[str, Any]:
-    games = Game.objects.aggregate(
-        games=Count("id"), first_date=Min("date"), last_date=Max("date")
+    dates = {"games": Count("id"), "first_date": Min("date"), "last_date": Max("date")}
+    season_details = list(
+        Game.objects.values("season").annotate(**dates).order_by("season")
     )
-    sources = set(Game.objects.values_list("source", flat=True).distinct())
-    seasons = Game.objects.exclude(season="").values_list("season", flat=True)
     return {
-        # Credit NBA.com if any of the loaded games came from it.
-        "source": "nba" if "nba" in sources else "sample",
-        "seasons": sorted(set(seasons.distinct())),
-        **games,
+        "source": get_data_source(),
+        "seasons": [s["season"] for s in season_details if s["season"]],
+        # Lets the dashboard show each season's own number of games.
+        "season_details": [s for s in season_details if s["season"]],
+        **Game.objects.aggregate(**dates),
         "teams": [
             {"id": str(team_id), "name": name}
             for team_id, name in Team.objects.order_by("name").values_list("id", "name")

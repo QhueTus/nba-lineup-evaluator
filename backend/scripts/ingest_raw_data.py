@@ -10,7 +10,8 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'app.settings')
 django.setup()
 
 from django.db import transaction
-from app.dbmodels.models import Game, Team, Player, Possession
+from app.dbmodels.models import Game, LineupTotal, Team, Player, Possession
+from app.helpers.totals import lock_totals, rebuild_totals
 
 RAW_DATA_DIR = Path(__file__).resolve().parent.parent / 'raw_data'
 
@@ -46,6 +47,10 @@ POSSESSION_COUNTING_FIELDS = (
 def load_json(filename):
     with open(RAW_DATA_DIR / filename) as raw_file:
         return json.load(raw_file)
+
+
+def delete_lineup_totals():
+    LineupTotal.objects.all().delete()
 
 
 def delete_possessions():
@@ -97,8 +102,11 @@ def ingest_possessions():
     ]
     Possession.objects.bulk_create(possessions)
 
-if __name__ == '__main__':
+
+def ingest_all():
     with transaction.atomic():
+        lock_totals()
+        delete_lineup_totals()
         delete_possessions()
         delete_players()
         delete_teams()
@@ -108,3 +116,8 @@ if __name__ == '__main__':
         ingest_games()
         ingest_players()
         ingest_possessions()
+        rebuild_totals()
+
+
+if __name__ == '__main__':
+    ingest_all()

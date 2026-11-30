@@ -9,14 +9,23 @@ A full-stack basketball analytics app that rolls possession-level play-by-play d
 ## Features
 
 ### API
-`GET /api/v1/lineups` aggregates every possession into every lineup combination of the requested size, on both offense and defense.
+`GET /api/v1/lineups` returns one page of lineups of the requested size, with offensive and defensive stats. It reads lineup totals that are stored when games are imported (see [Stored lineup totals](#stored-lineup-totals)).
 
 | Query param       | Default             | Description                                  |
 | ----------------- | ------------------- | -------------------------------------------- |
 | `lineup_size`     | `5`                 | Lineup size, 1 to 5 (1 gives player on/off)  |
 | `min_possessions` | `0`                 | Drop lineups below a sample threshold        |
 | `team_id`         | none                | Restrict to one team                         |
-| `sort_by`         | `total_possessions` | Sort key for the response                    |
+| `season`          | newest season       | One season, such as `2025-26`                |
+| `search`          | none                | Part of a player's name                      |
+| `sort_by`         | `total_possessions` | Possessions, points or any metric below      |
+| `sort_dir`        | `desc`              | `desc` (highest first) or `asc`              |
+| `page`            | `1`                 | Page number. Past the end, returns the last page |
+| `page_size`       | `25`                | Lineups per page, up to 100                  |
+
+The response has `season` (blank for the sample data), `count` (all matching lineups), `page`, `page_size`, `total_pages` and `results`. An unknown `season`, `sort_by` or `sort_dir` returns a 400 error. The `sort_by` error lists every allowed value. Ties go to the lineup with more possessions.
+
+**Results never combine seasons.** Every lineup endpoint except `counter-types` accepts `season` and uses the newest season if it is left out.
 
 Each lineup record includes summed box-score stats for both ends, plus derived metrics:
 
@@ -25,12 +34,17 @@ Each lineup record includes summed box-score stats for both ends, plus derived m
 - Turnover rate (committed and forced)
 - OREB% / DREB% (rebounds over rebound opportunities)
 
+`GET /api/v1/lineups/highlights` returns the top lineups for net rating, offensive rating and DREB%, chosen from every lineup that matches `season`, `lineup_size`, `team_id` and `min_possessions`. They need at least 30 total possessions, or `min_possessions` if it is higher.
+
+`GET /api/v1/lineups/export` returns every matching lineup as a CSV. It accepts the same options as `/api/v1/lineups`, except paging. The credit to NBA.com and nba_api is added unless all the loaded data is the fictional sample.
+
 `GET /api/v1/lineups/suggested-counter` returns the 5-man lineup that scores highest for countering a type of opponent, plus the stats and weights used to choose it. It returns `{}` if no lineup qualifies, and a 400 error if `counter_type` isn't recognized.
 
 | Query param       | Default      | Description                                                       |
 | ----------------- | ------------ | ----------------------------------------------------------------- |
 | `counter_type`    | `rebounding` | Type of opponent to counter (see below)                           |
 | `team_id`         | none         | Only choose from one team. Scores still use the whole league      |
+| `season`          | newest season | Only score and choose lineups from one season                    |
 | `min_possessions` | `30`         | Minimum total possessions for a lineup to qualify (1 or higher)   |
 
 | `counter_type`       | Stats and weights (↓ means lower is better)                                                                          |
@@ -46,25 +60,28 @@ Each lineup record includes summed box-score stats for both ends, plus derived m
 
 `GET /api/v1/lineups/counter-types` lists the available types with their labels and descriptions.
 
-`GET /api/v1/dataset` returns the loaded data's source, seasons, number of games, dates and teams. The dashboard uses it for the team filter and data credit.
+`GET /api/v1/dataset` returns the loaded data's source, seasons, number of games, dates and teams. It also has each season's number of games and dates. The dashboard uses it for the season and team filters and the data credit.
 
 ### Dashboard
-- Sortable, filterable lineup table with lineup-size, team and minimum-possession filters
-- Suggested counter lineup with a picker for six opponent types. It shows the stats and weights behind each choice and follows the team filter
+- Sortable, searchable lineup table with season, lineup-size, team and minimum-possession filters
+- Suggested counter lineup with a picker for six opponent types. It shows the stats and weights behind each choice and follows the season and team filters
 - Highlight cards for net rating, offensive rating and DREB%, limited to lineups with at least 30 total possessions (the table still shows smaller samples)
 - Metric glossary modal listing each formula
-- CSV export of the current filtered view
+- CSV export of every lineup that matches the filters, not just the current page
 - Raw API response viewer at `/lineups-summary-api`
 
 ## Project structure
 
 ```
 backend/
-  app/helpers/lineups.py   # aggregation and derived metrics
+  app/helpers/lineups.py   # filtering, sorting, paging and derived metrics
+  app/helpers/totals.py    # keeps stored lineup totals matched to possessions
+  app/helpers/exports.py   # CSV export and data credit
   app/helpers/counters.py  # counter types, weights and scoring
   app/views/lineups.py     # API views and query-param parsing
   app/nba/                 # NBA.com downloads and possession builder
   app/management/commands/import_nba.py
+  app/management/commands/rebuild_lineup_totals.py
   scripts/ingest_raw_data.py
   raw_data/                # sample dataset (fictional teams and players)
 frontend/
@@ -77,8 +94,11 @@ frontend/
 From `backend/`, with `DEBUG=True` or `DJANGO_SECRET_KEY` set:
 
 ```bash
-python manage.py test app.tests    # no database needed
+python manage.py test app.tests --exclude-tag=postgres    # no database needed
+python manage.py test app.tests                           # needs PostgreSQL
 ```
+
+The PostgreSQL tests create and delete their own database, named after the one in `DATABASE_URL` with `test_` in front. Use a local PostgreSQL server, not the live one. They compare every lineup size and all six counter types with the earlier calculation (kept in `app/tests/legacy_lineups.py`), using the sample data. They also cover resumed, refreshed and replaced imports.
 
 ## Running locally
 
@@ -139,7 +159,7 @@ The app is also set up for Railway with a Postgres service, a `backend` service 
 
 The app can use either of these, but not both in the same database:
 
-- **Sample data:** `backend/raw_data` has fictional teams (Justice League, The Avengers, Tune Squad) and players.
+- **Sample data:** `backend/raw_data` has fictional teams (Justice League, The Avengers, Tune Squad) and players. It has no season.
 - **NBA data:** regular season games from [NBA.com](https://www.nba.com/), downloaded with [nba_api](https://github.com/swar/nba_api).
 
 Each possession lists the five offensive and five defensive players on court.
@@ -205,22 +225,78 @@ Small plus/minus differences are expected:
 
 Clear-path fouls did not come up in these games.
 
-Run the tests, which use made-up plays and need no database:
+The tests for this use made-up plays and need no database (see [Tests](#tests)).
+
+### Stored lineup totals
+
+The `lineup_total` table has one row for each season, team and group of 1 to 5 teammates. Offensive and defensive totals are in separate columns. PostgreSQL calculates them from the saved possessions.
+
+- **Importing games:** `import_nba` updates a game's possessions and totals in the same transaction. If an import stops, the game being saved is undone, and rerunning the import continues from there. `--refresh` subtracts the game's old totals before adding its new ones.
+- **Replacing all data:** `--replace-existing` and `scripts/ingest_raw_data.py` rebuild every total before saving their changes. The API uses the old data until they finish.
+- **Upgrading:** the `0003_lineup_total` migration creates the table and fills it from the games already saved, in one transaction. It does not change games or possessions.
+
+If you change possessions any other way, rebuild the totals:
 
 ```bash
-python manage.py test app
+python manage.py rebuild_lineup_totals --check    # compare without changing anything
+python manage.py rebuild_lineup_totals
 ```
+
+### Updating the live site
+
+`/api/v1/lineups` now returns a page instead of a list, so deploy the backend and frontend together (Vercel does this). Anyone with the dashboard already open needs to reload it.
+
+1. Do not run imports until every step is finished. The old import does not update the new totals.
+2. From `backend`, using the new code, set `DATABASE_URL` to the live database. Use Neon's direct connection string, not the pooled one (its hostname includes `-pooler`).
+3. Before deploying, run `python manage.py migrate`. The current site keeps working because it does not use the new table.
+4. Run `python manage.py rebuild_lineup_totals --check`. Check that it prints the live database's name and host, then `All lineup totals are correct`.
+5. Deploy the new code, then check the dashboard, a CSV export and the data credit.
+
+If something goes wrong, redeploy the previous version and leave the new table in place. If you import games with the old code after that, run `python manage.py rebuild_lineup_totals` using the new code before deploying it again. On Railway, the start command runs the migration before the API starts.
 
 ### Expanding to the full league
 
-The importer already supports this. It handles each game separately, can continue after stopping, uses permanent IDs, stores each game's season and does not assume a player stays on one team. With `--all-teams`, a 1,230-game season needs about 2,460 game requests. At the default delay, that takes over an hour. Use `--limit` to add games in stages.
+The app supports a full season. The importer handles each game separately, can continue after stopping and uses permanent IDs. Totals use the team from each possession, so a traded player's lineups stay with the right team. With `--all-teams`, a 1,230-game season needs about 2,460 game requests. At the default delay, that takes over an hour. Use `--limit` to add games in stages, and check database storage and data transfer after each one.
 
-**Do not load a full season into the live site yet.** The API reads every possession and recalculates every lineup for each request, then sends all the results at once. This works for about 10 games, but a full season has roughly 125 times as many. Before loading one:
+These results are from a generated 1,230-game season with 248,460 possessions, using PostgreSQL 18 on a laptop. No NBA data was used. Times will be slower on a small hosted database, especially when it has just woken up. The laptop may have slept during longer runs, so treat the import and rebuild times as rough.
 
-1. **Calculate lineup totals in advance.** After each import, store totals by season, team, lineup size and players, and have the API read those instead of every possession.
-2. **Move paging, sorting and player search to the API.** The dashboard currently loads every matching lineup. The highlight cards and CSV export will also need API support.
-3. **Filter by season.** Seasons are stored, but the API combines all of them. Until this is added, import only one season.
-4. **Measure the results.** Check database size, response size and response time before updating the live site.
+| Players | Stored rows | Highest possible* |
+| ------- | ----------- | ----------------- |
+| 1       | 600         | 600               |
+| 2       | 5,700       | 5,700             |
+| 3       | 33,804      | 34,200            |
+| 4       | 98,059      | 145,350           |
+| 5       | 50,122      | 465,120           |
+
+*Every combination of 20 players on each of 30 teams. In practice, 5-player lineups are also limited by how many each team uses per game. The 10 real games imported first averaged 19.2, compared with 22.4 in the generated season.
+
+| Database size (1 GB limit on Neon Free)                | Size   |
+| ------------------------------------------------------ | ------ |
+| After saving all 1,230 games one at a time             | 229 MB |
+| After refreshing 100 games' totals                     | 256 MB |
+| Old and new totals during a rebuild                    | 324 MB |
+| Old and new data during `--replace-existing`           | 440 MB |
+
+These sizes include indexes and PostgreSQL's system tables. Space from old rows is reused, but the database does not shrink on its own. Check its size before adding another season. Saving a game's totals took about 40 ms, and rebuilding all 188,285 totals took about 23 seconds.
+
+| Request                              | Time        | Response (gzip)   | Sent by the database |
+| ------------------------------------ | ----------- | ----------------- | -------------------- |
+| 10 lineups, any size                 | 17-221 ms   | 21-25 KB (4-5 KB) | 9-12 KB              |
+| 100 lineups (the most per page)      | 243 ms      | 234 KB (17 KB)    | 64 KB                |
+| Last page or player search (4-player) | 338-477 ms | 21-24 KB (2-4 KB) | 9-14 KB              |
+| Highlights                           | 320-360 ms  | 8 KB (2 KB)       | 14 KB                |
+| Counter lineup, 179 qualify          | 110 ms      | 3 KB (1 KB)       | 117 KB               |
+| Counter lineup, 7,538 qualify        | 0.7-0.8 s   | 3 KB (1 KB)       | 3.5 MB               |
+| Counter lineup, all 50,122 qualify   | 4.6-5.0 s   | 3 KB (1 KB)       | 23 MB                |
+| CSV, all 4-player lineups            | 5.7 s       | 15.1 MB (1.5 MB)  | 27 MB                |
+
+How these compare with the limits, checked on November 30, 2026 ([Neon](https://neon.com/docs/introduction/plans), [Vercel](https://vercel.com/docs/functions/limitations)):
+
+- **Neon Free storage (1 GB per project):** one season fits, even while replacing all of its data. Child branches also count toward the limit.
+- **Neon Free data transfer (5 GB per project each month):** **this is the tightest limit.** Data sent from Neon to Vercel counts, and Neon suspends the database until the next month if it runs out. About 190 full 4-player CSV exports would use all of it. So would about 220 counter requests with `min_possessions=1`. Real teams reuse lineups more than the generated season does, so many more than 179 could reach 30 possessions. If 2,000 do, each counter request would use about 1 MB, so about 5,000 would use the full 5 GB. Each dashboard visit makes at least one. These endpoints are public, so check usage in Neon and consider rate limiting before sharing the site widely.
+- **Neon Free compute (100 CU-hours per project each month):** that is 400 hours at 0.25 CU. The database sleeps after 5 minutes without use, so the first request after that takes longer. Compute use was not measured on Neon.
+- **Vercel response size (4.5 MB, unless streamed):** the largest page is 234 KB. The largest CSV is over the limit before compression, but 1.5 MB with gzip. It is also streamed. Browsers ask for gzip, but a tool that does not depends on streaming, which was not tested on Vercel.
+- **Vercel Hobby duration and memory (300 seconds and 2 GB):** locally, the slowest request took 5.7 seconds. CSV exports used up to 18 MB of Python memory, and the largest counter request used 233 MB.
 
 ## Author
 

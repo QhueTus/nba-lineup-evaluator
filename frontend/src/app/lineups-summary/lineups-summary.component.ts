@@ -6,8 +6,11 @@ import { DatasetService, DatasetSummary } from '../_services/dataset.service';
 import {
   CounterStat,
   CounterType,
+  LineupFilterParams,
+  LineupHighlights,
   LineupsService,
   LineupSummaryRecord,
+  LineupTableParams,
   SuggestedCounterLineup,
 } from '../_services/lineups.service';
 
@@ -33,16 +36,27 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
   private readonly datasetService = inject(DatasetService);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  // Keep both the raw aggregate set and the filtered view so sorting, searching,
-  // and pagination remain fast without refetching the backend on every change.
+  // Only the current page. The API filters, searches, sorts and pages the lineups.
   lineups: LineupSummaryRecord[] = [];
-  filteredLineups: LineupSummaryRecord[] = [];
+  totalLineups = 0;
+  totalPages = 1;
   isLoading = false;
+  private lineupsRequest?: Subscription;
+
+  // The API chooses these from every matching lineup, not just this page.
+  highlights: LineupHighlights | null = null;
+  highlightsError = '';
+  private highlightsRequest?: Subscription;
+
+  isExporting = false;
+  exportError = '';
+  private exportRequest?: Subscription;
+
   errorMessage = '';
   suggestedCounterError = '';
 
-  // Highlights skip small samples. The table below them still shows every lineup.
-  readonly highlightMinPossessions = 30;
+  // Used for the suggested counter. The API uses the same minimum for highlights.
+  readonly counterMinPossessions = 30;
 
   counterTypes: CounterType[] = [];
   selectedCounterType = 'rebounding';
@@ -58,7 +72,10 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
   lineupSize = 5;
   minPossessions = 0;
   selectedTeam = '';
+  // Blank until the API reports its newest season. It stays blank for sample data.
+  selectedSeason = '';
   searchQuery = '';
+  private searchTimer?: ReturnType<typeof setTimeout>;
   activeMetricTab: 'core' | 'four_factors' | 'shooting' = 'core';
 
   sortColumn: keyof LineupSummaryRecord = 'total_possessions';
@@ -184,12 +201,17 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.searchTimer);
+    this.lineupsRequest?.unsubscribe();
+    this.highlightsRequest?.unsubscribe();
+    this.exportRequest?.unsubscribe();
     this.counterRequest?.unsubscribe();
   }
 
   refreshData(): void {
     this.fetchDataset();
     this.fetchLineups();
+    this.fetchHighlights();
     this.fetchCounterTypes();
     this.fetchSuggestedCounter();
   }
@@ -199,6 +221,8 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
       next: (dataset) => {
         this.dataset = dataset;
         this.teams = [{ id: '', name: 'All Teams' }, ...dataset.teams];
+        // The API also uses the newest season when none is selected.
+        this.selectedSeason ||= dataset.seasons.at(-1) ?? '';
         this.cdr.markForCheck();
       },
       // Lineups still load, but only the All Teams option is available.
@@ -221,21 +245,27 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
   }
 
   fetchLineups(): void {
-    // Request the current lineup slice using the active filter state so the UI
-    // stays aligned with the backend's aggregate dataset.
+    // Cancel any earlier request so a slow response cannot replace a newer one.
+    // This request includes the current search, so a waiting one is not needed.
+    clearTimeout(this.searchTimer);
+    this.lineupsRequest?.unsubscribe();
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.lineupsService
+    this.lineupsRequest = this.lineupsService
       .getLineupsLeagueSummary({
-        lineup_size: this.lineupSize,
-        min_possessions: this.minPossessions,
-        team_id: this.selectedTeam,
+        ...this.tableParams,
+        page: this.currentPage,
+        page_size: Number(this.pageSize),
       })
       .subscribe({
-        next: (res) => {
-          this.lineups = res.apiResponse || [];
-          this.applyFiltersAndSort();
+        next: ({ apiResponse }) => {
+          this.lineups = apiResponse.results;
+          this.totalLineups = apiResponse.count;
+          this.totalPages = apiResponse.total_pages;
+          // The API returns the last page if this one no longer exists.
+          this.currentPage = apiResponse.page;
+          this.selectedSeason ||= apiResponse.season;
           this.isLoading = false;
           this.cdr.markForCheck();
         },
@@ -245,6 +275,43 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
       });
+  }
+
+  // The table, highlights and CSV export all use these filters.
+  private get filterParams(): LineupFilterParams {
+    return {
+      season: this.selectedSeason,
+      lineup_size: this.lineupSize,
+      min_possessions: this.minPossessions,
+      team_id: this.selectedTeam,
+    };
+  }
+
+  private get tableParams(): LineupTableParams {
+    return {
+      ...this.filterParams,
+      search: this.searchQuery.trim(),
+      sort_by: this.sortColumn,
+      sort_dir: this.sortAsc ? 'asc' : 'desc',
+    };
+  }
+
+  // Search, sorting and paging do not change the highlights.
+  fetchHighlights(): void {
+    this.highlightsRequest?.unsubscribe();
+    this.highlightsError = '';
+    this.highlightsRequest = this.lineupsService.getHighlights(this.filterParams).subscribe({
+      next: (highlights) => {
+        this.highlights = highlights;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        // Do not leave up highlights from different filters.
+        this.highlights = null;
+        this.highlightsError = err?.errorMessages?.[0] || 'Failed to retrieve highlights.';
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   fetchSuggestedCounter(): void {
@@ -257,8 +324,9 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
     this.counterRequest = this.lineupsService
       .getSuggestedCounterLineup({
         counterType: this.selectedCounterType,
-        minPossessions: this.highlightMinPossessions,
+        minPossessions: this.counterMinPossessions,
         teamId,
+        season: this.selectedSeason,
       })
       .subscribe({
         next: (data) => {
@@ -279,7 +347,8 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
       });
   }
 
-  onTeamChange(): void {
+  // Team and season also change the suggested counter.
+  onTeamOrSeasonChange(): void {
     this.onFilterChange();
     this.fetchSuggestedCounter();
   }
@@ -305,33 +374,16 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
   onFilterChange(): void {
     this.currentPage = 1;
     this.fetchLineups();
+    this.fetchHighlights();
   }
 
   onSearchChange(): void {
-    this.currentPage = 1;
-    this.applyFiltersAndSort();
-  }
-
-  applyFiltersAndSort(): void {
-    // Search and sort operate on the source aggregate list, preserving the full
-    // dataset for the KPI cards and other derived views.
-    let result = [...this.lineups];
-
-    if (this.searchQuery.trim()) {
-      const q = this.searchQuery.toLowerCase().trim();
-      result = result.filter((row) =>
-        row.players.some((p) => p.name.toLowerCase().includes(q))
-      );
-    }
-
-    result.sort((a, b) => {
-      const valA = (a[this.sortColumn] as number) ?? 0;
-      const valB = (b[this.sortColumn] as number) ?? 0;
-      return this.sortAsc ? valA - valB : valB - valA;
-    });
-
-    this.filteredLineups = result;
-    this.cdr.markForCheck();
+    // Wait for a pause in typing instead of sending a request for every letter.
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      this.currentPage = 1;
+      this.fetchLineups();
+    }, 300);
   }
 
   setSort(col: keyof LineupSummaryRecord): void {
@@ -341,18 +393,8 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
       this.sortColumn = col;
       this.sortAsc = false;
     }
-    this.applyFiltersAndSort();
-  }
-
-  get totalPages(): number {
-    const size = Number(this.pageSize) || 10;
-    return Math.max(1, Math.ceil(this.filteredLineups.length / size));
-  }
-
-  get paginatedLineups(): LineupSummaryRecord[] {
-    const size = Number(this.pageSize) || 10;
-    const startIndex = (this.currentPage - 1) * size;
-    return this.filteredLineups.slice(startIndex, startIndex + size);
+    this.currentPage = 1;
+    this.fetchLineups();
   }
 
   get visiblePageNumbers(): number[] {
@@ -377,7 +419,7 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
   setPage(page: number): void {
     if (page >= 1 && page <= this.totalPages) {
       this.currentPage = page;
-      this.cdr.markForCheck();
+      this.fetchLineups();
     }
   }
 
@@ -391,55 +433,50 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
       this.pageSize = Number(this.pageSize);
     }
     this.currentPage = 1;
-    this.cdr.markForCheck();
+    this.fetchLineups();
   }
 
   get startIndex(): number {
-    if (this.filteredLineups.length === 0) return 0;
+    if (this.totalLineups === 0) return 0;
     const size = Number(this.pageSize) || 10;
     return (this.currentPage - 1) * size + 1;
   }
 
   get endIndex(): number {
     const size = Number(this.pageSize) || 10;
-    return Math.min(this.currentPage * size, this.filteredLineups.length);
+    return Math.min(this.currentPage * size, this.totalLineups);
   }
 
   exportToCSV(): void {
-    // Export the currently visible scouting slice so staff can share the filtered
-    // lineup view outside the app without losing the active context.
-    if (!this.filteredLineups.length) return;
+    // The API builds the file so it has every matching lineup, not just this page.
+    // It also adds the data credit, so keep the file as it is.
+    if (!this.totalLineups || this.isExporting) return;
 
-    const headers = ['Team', 'Personnel', 'Possessions', 'ORtg', 'DRtg', 'NetRtg', 'eFG%', 'DREB%', 'TS%'];
-    const rows = this.filteredLineups.map((r) => [
-      `"${r.team_name || ''}"`,
-      `"${r.players.map((p) => p.name).join(', ')}"`,
-      r.total_possessions,
-      Number(r.offensive_rating ?? 0).toFixed(1),
-      Number(r.defensive_rating ?? 0).toFixed(1),
-      Number(r.net_rating ?? 0).toFixed(1),
-      (Number(r.offensive_efg_pct ?? 0) * 100).toFixed(1) + '%',
-      Number(r.defensive_dreb_pct ?? 0).toFixed(1) + '%',
-      (Number(r.offensive_ts_pct ?? 0) * 100).toFixed(1) + '%'
-    ]);
+    this.isExporting = true;
+    this.exportError = '';
+    const params = this.tableParams;
+    const season = params.season ? `${params.season}_` : '';
 
-    // Keep the credit with exported NBA data, or if the source is unknown.
-    if (this.dataset?.source !== 'sample') {
-      const source = this.dataset ? 'Statistics from' : 'Statistics may be from';
-      rows.push([
-        `"${source} NBA.com (https://www.nba.com/), retrieved with nba_api (https://github.com/swar/nba_api). ` +
-          'Lineup metrics are calculated by this project and are not official NBA statistics."',
-      ]);
-    }
-
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `nba_lineup_scout_${this.lineupSize}man.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    this.exportRequest = this.lineupsService.exportLineups(params).subscribe({
+      next: (file) => {
+        const url = URL.createObjectURL(file);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `nba_lineup_scout_${season}${params.lineup_size}man.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        // Give the browser time to start the download.
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        this.isExporting = false;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.exportError = err?.errorMessages?.[0] || 'Failed to export the lineups.';
+        this.isExporting = false;
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   openGlossary(): void {
@@ -459,29 +496,15 @@ export class LineupsSummaryComponent implements OnInit, OnDestroy {
     return this.metricsGlossary.filter(m => m.category === this.glossaryActiveCategory);
   }
 
-  // Follows the table's filter when that is stricter than the highlight cutoff.
-  get highlightCutoff(): number {
-    return Math.max(this.highlightMinPossessions, Number(this.minPossessions) || 0);
-  }
-
   get topNetRatingLineup(): LineupSummaryRecord | null {
-    return this.topHighlightLineup('net_rating');
+    return this.highlights?.net_rating ?? null;
   }
 
   get topOffensiveLineup(): LineupSummaryRecord | null {
-    return this.topHighlightLineup('offensive_rating');
+    return this.highlights?.offensive_rating ?? null;
   }
 
   get topReboundLineup(): LineupSummaryRecord | null {
-    return this.topHighlightLineup('defensive_dreb_pct');
-  }
-
-  private topHighlightLineup(
-    metric: 'net_rating' | 'offensive_rating' | 'defensive_dreb_pct',
-  ): LineupSummaryRecord | null {
-    const eligible = this.lineups.filter(
-      (lineup) => lineup.total_possessions >= this.highlightCutoff,
-    );
-    return eligible.sort((a, b) => b[metric] - a[metric])[0] ?? null;
+    return this.highlights?.defensive_dreb_pct ?? null;
   }
 }

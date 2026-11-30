@@ -13,7 +13,14 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from app.models import Game, Player, Possession, Team
+from app.helpers.totals import (
+    TotalsOutOfSyncError,
+    add_game,
+    lock_totals,
+    rebuild_totals,
+    remove_game,
+)
+from app.models import Game, LineupTotal, Player, Possession, Team
 from app.nba.client import NBAClient, NBADataError
 from app.nba.possessions import BuiltPossession, build_possessions
 
@@ -78,7 +85,7 @@ class Command(BaseCommand):
         scope.add_argument(
             "--all-teams",
             action="store_true",
-            help="Include every team. The API is not ready for a full league season.",
+            help="Include every team",
         )
         parser.add_argument("--season", default="2025-26", help="Such as 2025-26")
         parser.add_argument(
@@ -163,7 +170,10 @@ class Command(BaseCommand):
         if dry_run:
             self.stdout.write(f"Dry run: {len(ready)} games passed. Nothing was saved.")
         elif ready:
-            self.save_games(client, ready, options["season"], replace)
+            try:
+                self.save_games(client, ready, options["season"], replace)
+            except TotalsOutOfSyncError as exc:
+                raise CommandError(str(exc)) from exc
             self.stdout.write(self.style.SUCCESS(f"Imported {len(ready)} games"))
         if failed:
             raise CommandError(
@@ -228,6 +238,8 @@ class Command(BaseCommand):
         # separately so a stopped import can continue where it left off.
         with transaction.atomic() if replace else nullcontext():
             if replace:
+                lock_totals()
+                LineupTotal.objects.all().delete()
                 Possession.objects.all().delete()
                 Player.objects.all().delete()
                 Game.objects.all().delete()
@@ -236,7 +248,13 @@ class Command(BaseCommand):
                 # Rebuild from saved files so a full season is not kept in memory.
                 possessions, names = self.build(client, game)
                 with transaction.atomic():
-                    self.save_game(game, possessions, names, season)
+                    self.save_game(
+                        game, possessions, names, season, update_totals=not replace
+                    )
+            if replace:
+                # Updating the same totals for every game in one long transaction
+                # would leave many old row versions, so build them once at the end.
+                rebuild_totals()
 
     def save_game(
         self,
@@ -244,7 +262,14 @@ class Command(BaseCommand):
         possessions: list[BuiltPossession],
         names: dict[int, dict[int, str]],
         season: str,
+        update_totals: bool = True,
     ) -> None:
+        game_uuid = nba_uuid("game", game.nba_id)
+        if update_totals:
+            # Do this before anything else changes, while the game still has its
+            # old possessions and season.
+            lock_totals()
+            remove_game(game_uuid)
         Team.objects.bulk_create(
             [
                 Team(id=nba_uuid("team", row["TEAM_ID"]), name=row["TEAM_NAME"])
@@ -270,7 +295,6 @@ class Command(BaseCommand):
             unique_fields=["id"],
             update_fields=["name", "team"],
         )
-        game_uuid = nba_uuid("game", game.nba_id)
         Game.objects.update_or_create(
             id=game_uuid,
             defaults={"date": game.date, "season": season, "source": SOURCE},
@@ -297,3 +321,5 @@ class Command(BaseCommand):
             ],
             batch_size=BATCH_SIZE,
         )
+        if update_totals:
+            add_game(game_uuid)

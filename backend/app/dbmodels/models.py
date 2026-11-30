@@ -72,3 +72,77 @@ class Possession(models.Model):
     shot_attempt_points = models.IntegerField(null=False)
     ft_potential_points = models.IntegerField(null=False)
     transition_take_fouls = models.IntegerField(null=False)
+
+
+class LineupTotal(models.Model):
+    """One season's totals for a group of 1 to 5 teammates.
+
+    app.helpers.totals keeps these matched to the saved possessions. ``off_``
+    fields cover possessions the group played on offense. ``def_`` fields cover
+    the ones it defended, so their shots and points are the opponent's.
+    """
+
+    class Meta:
+        db_table = 'lineup_total'
+        constraints = [
+            # Also the index for reading one season, lineup size and team.
+            models.UniqueConstraint(
+                fields=['season', 'lineup_size', 'team', 'player_ids'],
+                name='lineup_total_unique_lineup',
+            ),
+        ]
+
+    season = models.CharField(max_length=7, blank=True)
+    lineup_size = models.SmallIntegerField()
+    # The unique constraint covers reads, so a separate index would only add size.
+    team = models.ForeignKey(Team, on_delete=models.PROTECT, db_index=False)
+    # Sorted, so a lineup always has the same key
+    player_ids = ArrayField(models.UUIDField(), size=5)
+    off_possessions = models.PositiveIntegerField()
+    off_points = models.IntegerField()
+    off_shot_attempts = models.IntegerField()
+    off_fg2_made = models.IntegerField()
+    off_fg2_attempted = models.IntegerField()
+    off_fg3_made = models.IntegerField()
+    off_fg3_attempted = models.IntegerField()
+    off_fg_made = models.IntegerField()
+    off_fg_attempted = models.IntegerField()
+    off_ft_made = models.IntegerField()
+    off_ft_attempted = models.IntegerField()
+    off_rebounds_offense = models.IntegerField()
+    off_rebounds_defense = models.IntegerField()
+    off_rebound_opportunities = models.IntegerField()
+    off_assists = models.IntegerField()
+    off_steals = models.IntegerField()
+    off_turnovers = models.IntegerField()
+    off_blocks = models.IntegerField()
+    off_offensive_fouls = models.IntegerField()
+    off_defensive_fouls = models.IntegerField()
+    off_shooting_fouls = models.IntegerField()
+    off_shot_attempt_points = models.IntegerField()
+    off_ft_potential_points = models.IntegerField()
+    off_transition_take_fouls = models.IntegerField()
+    def_possessions = models.PositiveIntegerField()
+    def_points = models.IntegerField()
+    def_shot_attempts = models.IntegerField()
+    def_fg2_made = models.IntegerField()
+    def_fg2_attempted = models.IntegerField()
+    def_fg3_made = models.IntegerField()
+    def_fg3_attempted = models.IntegerField()
+    def_fg_made = models.IntegerField()
+    def_fg_attempted = models.IntegerField()
+    def_ft_made = models.IntegerField()
+    def_ft_attempted = models.IntegerField()
+    def_rebounds_offense = models.IntegerField()
+    def_rebounds_defense = models.IntegerField()
+    def_rebound_opportunities = models.IntegerField()
+    def_assists = models.IntegerField()
+    def_steals = models.IntegerField()
+    def_turnovers = models.IntegerField()
+    def_blocks = models.IntegerField()
+    def_offensive_fouls = models.IntegerField()
+    def_defensive_fouls = models.IntegerField()
+    def_shooting_fouls = models.IntegerField()
+    def_shot_attempt_points = models.IntegerField()
+    def_ft_potential_points = models.IntegerField()
+    def_transition_take_fouls = models.IntegerField()
