@@ -25,11 +25,30 @@ Each lineup record includes summed box-score stats for both ends, plus derived m
 - Turnover rate (committed and forced)
 - OREB% / DREB% (rebounds over rebound opportunities)
 
-`GET /api/v1/lineups/suggested-counter` scores eligible 5-man units on defensive and offensive rebounding, net rating and forced turnovers, and returns the lineup best suited to beating big, glass-crashing frontcourts. Lineups need at least 30 total possessions by default, which you can change with `min_possessions` (1 or higher). It returns `{}` if none qualify.
+`GET /api/v1/lineups/suggested-counter` returns the 5-man lineup that scores highest for countering a type of opponent, plus the stats and weights used to choose it. It returns `{}` if no lineup qualifies, and a 400 error if `counter_type` isn't recognized.
+
+| Query param       | Default      | Description                                                       |
+| ----------------- | ------------ | ----------------------------------------------------------------- |
+| `counter_type`    | `rebounding` | Type of opponent to counter (see below)                           |
+| `team_id`         | none         | Only choose from one team. Scores still use the whole league      |
+| `min_possessions` | `30`         | Minimum total possessions for a lineup to qualify (1 or higher)   |
+
+| `counter_type`       | Stats and weights (↓ means lower is better)                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `rebounding`         | DREB% 40%, OREB% 25%, net rating 20% (cut in half first), forced TOV% 15%                                            |
+| `perimeter_shooting` | Opponent 3PA rate ↓ 25%, opponent 3P% ↓ 25%, own 3P% 15%, own 3PA rate 15%, opponent eFG% ↓ 10%, net rating 10%      |
+| `inside_scoring`     | Opponent 2P% ↓ 40% (all 2-point shots, because the data has no shot locations), DREB% 35%, blocks per defensive possession 25% |
+| `ball_pressure`      | Own TOV% ↓ 60%, TS% 40%                                                                                              |
+| `foul_drawing`       | Opponent FT rate ↓ 50%, fouls per defensive possession ↓ 50%                                                         |
+| `elite_defense`      | Own eFG% 40%, OREB% 30%, own TOV% ↓ 30%                                                                              |
+
+`rebounding` adds up the weighted stat values. The other types rank each stat against every qualifying lineup in the league, then combine those ranks using the weights. If a lineup has no attempts to measure for a stat, it gets a middle rank. The weights are judgment calls, not the result of a trained model.
+
+`GET /api/v1/lineups/counter-types` lists the available types with their labels and descriptions.
 
 ### Dashboard
 - Sortable, filterable lineup table with lineup-size, team and minimum-possession filters
-- Suggested counter-lineup card with a short coaching note
+- Suggested counter lineup with a picker for six opponent types. It shows the stats and weights behind each choice and follows the team filter
 - Highlight cards for net rating, offensive rating and DREB%, limited to lineups with at least 30 total possessions (the table still shows smaller samples)
 - Metric glossary modal listing each formula
 - CSV export of the current filtered view
@@ -40,12 +59,21 @@ Each lineup record includes summed box-score stats for both ends, plus derived m
 ```
 backend/
   app/helpers/lineups.py   # aggregation and derived metrics
+  app/helpers/counters.py  # counter types, weights and scoring
   app/views/lineups.py     # API views and query-param parsing
   scripts/ingest_raw_data.py
   raw_data/                # sample dataset (fictional teams and players)
 frontend/
   src/app/lineups-summary/ # main dashboard component
   server.js                # production static server + runtime config
+```
+
+## Tests
+
+From `backend/`, with `DEBUG=True` or `DJANGO_SECRET_KEY` set:
+
+```bash
+python manage.py test app.tests    # no database needed
 ```
 
 ## Running locally

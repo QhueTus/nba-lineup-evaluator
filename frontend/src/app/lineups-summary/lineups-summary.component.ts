@@ -1,12 +1,19 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { LineupsService, LineupSummaryRecord } from '../_services/lineups.service';
+import { Subscription } from 'rxjs';
+import {
+  CounterStat,
+  CounterType,
+  LineupsService,
+  LineupSummaryRecord,
+  SuggestedCounterLineup,
+} from '../_services/lineups.service';
 
 export interface MetricDefinition {
   code: string;
   name: string;
-  category: 'Efficiency' | 'Four Factors' | 'Shooting & Spacing';
+  category: 'Efficiency' | 'Four Factors' | 'Shooting & Spacing' | 'Counter Matchups';
   formula: string;
   explanation: string;
   coachingContext: string;
@@ -20,7 +27,7 @@ export interface MetricDefinition {
   styleUrl: './lineups-summary.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LineupsSummaryComponent implements OnInit {
+export class LineupsSummaryComponent implements OnInit, OnDestroy {
   private readonly lineupsService = inject(LineupsService);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -35,7 +42,14 @@ export class LineupsSummaryComponent implements OnInit {
   // Highlights skip small samples. The table below them still shows every lineup.
   readonly highlightMinPossessions = 30;
 
-  suggestedCounterLineup: LineupSummaryRecord | null = null;
+  counterTypes: CounterType[] = [];
+  selectedCounterType = 'rebounding';
+  isCounterLoading = false;
+  suggestedCounterLineup: SuggestedCounterLineup | null = null;
+  // The team used for the result on screen, which can differ from selectedTeam
+  // while a new request is loading.
+  counterTeamName = '';
+  private counterRequest?: Subscription;
   showGlossary = false;
   glossaryActiveCategory: string = 'All';
 
@@ -131,12 +145,67 @@ export class LineupsSummaryComponent implements OnInit {
       formula: '3PA / FGA',
       explanation: 'Proportion of total field goals taken from beyond the arc.',
       coachingContext: 'Evaluates perimeter spacing and floor gravity.'
+    },
+    {
+      code: '3P%',
+      name: '3-Point Percentage (Own or Opponent)',
+      category: 'Counter Matchups',
+      formula: '3PM / 3PA',
+      explanation: 'Share of 3-point attempts made. Opp stats cover the possessions a lineup defends, and Opp 3PAr is opponent 3PA / FGA.',
+      coachingContext: 'Used to counter perimeter shooting teams. Can swing widely when a lineup has few attempts.'
+    },
+    {
+      code: 'Opp 2P%',
+      name: 'Opponent 2-Point Percentage',
+      category: 'Counter Matchups',
+      formula: 'Opponent 2PM / Opponent 2PA',
+      explanation: 'Share of all opponent 2-point attempts made. The data has no shot locations, so it is not limited to the paint.',
+      coachingContext: 'Used to counter inside scoring teams. Lower is better.'
+    },
+    {
+      code: 'Blocks / Fouls per 100',
+      name: 'Defensive Block and Foul Rates',
+      category: 'Counter Matchups',
+      formula: '(Blocks or Defensive Fouls / Defensive Possessions) * 100',
+      explanation: 'Blocks or defensive fouls by the lineup per 100 possessions it defends.',
+      coachingContext: 'Blocks help counter inside scoring teams. Fewer fouls help counter foul-drawing teams.'
     }
   ];
 
+  readonly glossaryCategories = [
+    'All',
+    'Efficiency',
+    'Four Factors',
+    'Shooting & Spacing',
+    'Counter Matchups',
+  ];
+
   ngOnInit(): void {
+    this.refreshData();
+  }
+
+  ngOnDestroy(): void {
+    this.counterRequest?.unsubscribe();
+  }
+
+  refreshData(): void {
     this.fetchLineups();
+    this.fetchCounterTypes();
     this.fetchSuggestedCounter();
+  }
+
+  fetchCounterTypes(): void {
+    if (this.counterTypes.length) return;
+
+    this.lineupsService.getCounterTypes().subscribe({
+      next: (types) => {
+        this.counterTypes = types;
+        this.cdr.markForCheck();
+      },
+      // Without the list, the picker stays hidden and the default type is used.
+      // Refresh Data tries again.
+      error: () => this.cdr.markForCheck(),
+    });
   }
 
   fetchLineups(): void {
@@ -167,19 +236,58 @@ export class LineupsSummaryComponent implements OnInit {
   }
 
   fetchSuggestedCounter(): void {
-    this.lineupsService.getSuggestedCounterLineup(this.highlightMinPossessions).subscribe({
-      next: (data) => {
-        this.suggestedCounterLineup = data;
-        this.suggestedCounterError = '';
-        this.cdr.markForCheck();
-      },
-      error: (err) => {
-        this.suggestedCounterLineup = null;
-        this.suggestedCounterError =
-          err?.errorMessages?.[0] || 'Failed to retrieve the suggested counter lineup.';
-        this.cdr.markForCheck();
-      },
-    });
+    // Cancel any earlier request so a slow response cannot replace a newer one.
+    this.counterRequest?.unsubscribe();
+    this.isCounterLoading = true;
+    this.suggestedCounterError = '';
+    const teamId = this.selectedTeam;
+
+    this.counterRequest = this.lineupsService
+      .getSuggestedCounterLineup({
+        counterType: this.selectedCounterType,
+        minPossessions: this.highlightMinPossessions,
+        teamId,
+      })
+      .subscribe({
+        next: (data) => {
+          this.suggestedCounterLineup = data;
+          this.counterTeamName = teamId
+            ? this.teams.find((team) => team.id === teamId)?.name || 'the selected team'
+            : '';
+          this.isCounterLoading = false;
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.suggestedCounterLineup = null;
+          this.suggestedCounterError =
+            err?.errorMessages?.[0] || 'Failed to retrieve the suggested counter lineup.';
+          this.isCounterLoading = false;
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  onTeamChange(): void {
+    this.onFilterChange();
+    this.fetchSuggestedCounter();
+  }
+
+  hasLowerIsBetter(lineup: SuggestedCounterLineup): boolean {
+    return lineup.counter.stats.some((stat) => stat.lower_is_better);
+  }
+
+  formatCounterStat(stat: CounterStat): string {
+    if (stat.value === null) return 'N/A';
+    switch (stat.unit) {
+      case 'percent':
+        return `${stat.value.toFixed(1)}%`;
+      case 'signed':
+        return `${stat.value > 0 ? '+' : ''}${stat.value.toFixed(1)}`;
+      case 'ratio':
+        return stat.value.toFixed(2);
+      default:
+        return stat.value.toFixed(1);
+    }
   }
 
   onFilterChange(): void {
