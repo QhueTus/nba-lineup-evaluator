@@ -22,14 +22,16 @@
     <button class="glossary-btn" (click)="openGlossary()">
       <span class="btn-icon">📖</span> Metric Glossary & Formulas
     </button>
-    <button class="glossary-btn" (click)="exportToCSV()" title="Export current filtered view to CSV">
-      <span class="btn-icon">📥</span> Export CSV
+    <button class="glossary-btn" (click)="exportToCSV()" [disabled]="isExporting || totalLineups === 0" title="Export every lineup that matches the filters to CSV">
+      <span class="btn-icon">📥</span> {{ isExporting ? 'Exporting...' : 'Export CSV' }}
     </button>
     <button class="export-btn" (click)="refreshData()">
       <span class="btn-icon">↺</span> Refresh Data
     </button>
   </div>
 </header>
+
+  <p class="highlight-note" role="alert" *ngIf="exportError">{{ exportError }}</p>
 
   <section class="suggested-counter-card" [attr.aria-busy]="isCounterLoading">
     <div class="suggested-counter-badge-row">
@@ -64,13 +66,13 @@
         class="suggested-counter-message"
         *ngIf="!isCounterLoading && !suggestedCounterError && !suggestedCounterLineup"
       >
-        No 5-man lineups {{ counterTeamName ? 'from ' + counterTeamName + ' ' : '' }}have at least {{ highlightMinPossessions }} total possessions, so there is no counter lineup to show.
+        No 5-man lineups {{ counterTeamName ? 'from ' + counterTeamName + ' ' : '' }}have at least {{ counterMinPossessions }} total possessions, so there is no counter lineup to show.
       </p>
 
       <ng-container *ngIf="suggestedCounterLineup as lineup">
         <div class="suggested-counter-body-grid">
           <div class="suggested-counter-personnel">
-            <span class="section-label">Recommended 5-Man Unit ({{ lineup.team_name }}) &bull; {{ lineup.total_possessions }} Possessions ({{ highlightMinPossessions }} Minimum)</span>
+            <span class="section-label">Recommended 5-Man Unit ({{ lineup.team_name }}) &bull; {{ lineup.total_possessions }} Possessions ({{ counterMinPossessions }} Minimum)</span>
             <div class="personnel-chips">
               <div *ngFor="let player of lineup.players" class="player-profile-badge">
                 <span class="player-number">#</span>
@@ -95,7 +97,7 @@
 
         <div class="suggested-counter-tactical-briefing">
           <strong>Coaching Matchup Note:</strong>
-          Among {{ counterTeamName ? counterTeamName + ' ' : '' }}5-man lineups with at least {{ highlightMinPossessions }} total possessions, this group scores highest for countering {{ lineup.counter.label | lowercase }}. {{ lineup.counter.description }}
+          Among {{ counterTeamName ? counterTeamName + ' ' : '' }}5-man lineups with at least {{ counterMinPossessions }} total possessions, this group scores highest for countering {{ lineup.counter.label | lowercase }}. {{ lineup.counter.description }}
           <span class="counter-method" *ngIf="lineup.counter.ranked; else directScore">
             Each stat is ranked against every qualifying lineup in the league, then combined using the weights shown.<ng-container *ngIf="hasLowerIsBetter(lineup)"> ↓ means lower is better.</ng-container>
           </span>
@@ -110,10 +112,12 @@
     </div>
   </section>
 
-  <p class="highlight-note" *ngIf="lineups.length > 0">
+  <p class="highlight-note" *ngIf="highlightsError">{{ highlightsError }}</p>
+
+  <p class="highlight-note" *ngIf="highlights?.has_lineups">
     {{ topNetRatingLineup
-      ? 'Highlights include lineups with at least ' + highlightCutoff + ' total possessions. The table follows your filters.'
-      : 'No lineups matching these filters have at least ' + highlightCutoff + ' total possessions, so there are no highlights to show.' }}
+      ? 'Highlights include lineups with at least ' + highlights?.min_possessions + ' total possessions. The table follows your filters.'
+      : 'No lineups matching these filters have at least ' + highlights?.min_possessions + ' total possessions, so there are no highlights to show.' }}
   </p>
 
   <section class="kpi-deck" *ngIf="topNetRatingLineup">
@@ -180,9 +184,18 @@
         </div>
       </div>
 
+      <div class="filter-item" *ngIf="dataset?.season_details?.length">
+        <label for="seasonSelect">Season</label>
+        <select id="seasonSelect" class="form-input" [(ngModel)]="selectedSeason" (change)="onTeamOrSeasonChange()">
+          <option *ngFor="let s of dataset?.season_details" [value]="s.season">
+            {{ s.season }} ({{ s.games | number }} {{ s.games === 1 ? 'game' : 'games' }})
+          </option>
+        </select>
+      </div>
+
       <div class="filter-item">
         <label for="teamSelect">Team Selection</label>
-        <select id="teamSelect" class="form-input" [(ngModel)]="selectedTeam" (change)="onTeamChange()">
+        <select id="teamSelect" class="form-input" [(ngModel)]="selectedTeam" (change)="onTeamOrSeasonChange()">
           <option *ngFor="let team of teams" [value]="team.id">{{ team.name }}</option>
         </select>
       </div>
@@ -246,7 +259,7 @@
   </section>
 
   <section class="grid-card">
-    <div *ngIf="isLoading" class="loader-panel">
+    <div *ngIf="isLoading && !lineups.length" class="loader-panel">
       <div class="spinner"></div>
       <p>Watching film...</p>
     </div>
@@ -256,7 +269,13 @@
       <p>{{ errorMessage }}</p>
     </div>
 
-    <div class="table-responsive" *ngIf="!isLoading && !errorMessage">
+    <!-- Keep the current rows on screen while the next page loads. -->
+    <div
+      class="table-responsive"
+      [class.refreshing]="isLoading"
+      [attr.aria-busy]="isLoading"
+      *ngIf="!errorMessage && (!isLoading || lineups.length)"
+    >
       <table class="data-table">
         <thead>
           <tr>
@@ -317,7 +336,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let row of paginatedLineups">
+          <tr *ngFor="let row of lineups">
             <td class="sticky-col team-col">
               <span class="team-tag" [ngClass]="row.team_name.toLowerCase().replace(' ', '-')">
                 {{ row.team_name }}
@@ -372,20 +391,20 @@
         </tbody>
       </table>
 
-      <div *ngIf="filteredLineups.length === 0" class="empty-state">
+      <div *ngIf="totalLineups === 0" class="empty-state">
         <div class="empty-icon">🔍</div>
         <h4>No Qualifying Lineups Found</h4>
         <p>No lineups match the chosen possession threshold or player filter.</p>
       </div>
 
-      <div class="pagination-footer" *ngIf="filteredLineups.length > 0">
+      <div class="pagination-footer" *ngIf="totalLineups > 0">
         <div class="page-size-selector">
           <label for="pageSizeSelect">Show:</label>
           <select id="pageSizeSelect" [ngModel]="pageSize" (ngModelChange)="onPageSizeChange($event)">
             <option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }} per page</option>
           </select>
           <span class="item-count-text">
-            Showing {{ startIndex }}–{{ endIndex }} of {{ filteredLineups.length }} lineups
+            Showing {{ startIndex }}–{{ endIndex }} of {{ totalLineups | number }} lineups
           </span>
         </div>
 

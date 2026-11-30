@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 
 import { BaseService } from './base.service';
 
@@ -71,24 +71,67 @@ export interface SuggestedCounterParams {
   counterType: string;
   minPossessions: number;
   teamId?: string;
+  season?: string;
 }
 
-export interface LineupQueryParams {
+export interface LineupFilterParams {
+  // Leave blank to use the newest season. Seasons are never combined.
+  season?: string;
   lineup_size?: number;
   min_possessions?: number;
   team_id?: string;
+}
+
+export interface LineupTableParams extends LineupFilterParams {
+  search?: string;
   sort_by?: string;
+  sort_dir?: 'asc' | 'desc';
+}
+
+export interface LineupQueryParams extends LineupTableParams {
+  page?: number;
+  page_size?: number;
+}
+
+export interface LineupPage {
+  // The season used, which is blank for the sample data
+  season: string;
+  count: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+  results: LineupSummaryRecord[];
+}
+
+export interface LineupHighlights {
+  season: string;
+  // Highlights only include lineups with at least this many possessions.
+  min_possessions: number;
+  // Whether any lineup matches the filters, even if none has enough possessions
+  has_lineups: boolean;
+  net_rating: LineupSummaryRecord | null;
+  offensive_rating: LineupSummaryRecord | null;
+  defensive_dreb_pct: LineupSummaryRecord | null;
 }
 
 export interface LineupApiResponse {
   endpoint: string;
-  apiResponse: LineupSummaryRecord[];
+  apiResponse: LineupPage;
 }
 
 @Injectable({ providedIn: 'root' })
 export class LineupsService extends BaseService {
   constructor(protected override http: HttpClient) {
     super(http);
+  }
+
+  // Leaves out blank values so the API uses its defaults.
+  private withoutBlanks(
+    queryParams: Record<string, string | number | undefined>,
+  ): Record<string, string | number> {
+    return Object.fromEntries(
+      Object.entries(queryParams).filter(([, value]) => value !== undefined && value !== ''),
+    ) as Record<string, string | number>;
   }
 
   private buildQueryParams(queryParams: Record<string, string | number>): HttpParams {
@@ -109,24 +152,15 @@ export class LineupsService extends BaseService {
   }
 
   getLineupsLeagueSummary(
-    optionsOrSize: number | LineupQueryParams = 5,
+    options: LineupQueryParams = {},
   ): Observable<LineupApiResponse> {
     const endpoint = `${this.baseUrl}/lineups`;
-
-    const options: LineupQueryParams =
-      typeof optionsOrSize === 'number'
-        ? { lineup_size: optionsOrSize }
-        : optionsOrSize;
-
-    const queryParams: Record<string, string | number> = {
-      lineup_size: options.lineup_size ?? 5,
-      min_possessions: options.min_possessions ?? 0,
-      sort_by: options.sort_by ?? 'total_possessions',
-    };
-
-    if (options.team_id) {
-      queryParams['team_id'] = options.team_id;
-    }
+    const queryParams = this.withoutBlanks({
+      lineup_size: 5,
+      min_possessions: 0,
+      sort_by: 'total_possessions',
+      ...options,
+    });
 
     const params = this.buildQueryParams(queryParams);
     const displayedEndpointWithParams = this.buildDisplayedEndpointWithParams(
@@ -137,11 +171,30 @@ export class LineupsService extends BaseService {
     return this.get(endpoint, params).pipe(
       map((data) => ({
         endpoint: displayedEndpointWithParams,
-        apiResponse: (data as LineupSummaryRecord[]) || [],
+        apiResponse: data as LineupPage,
       })),
     );
   }
-  
+
+  getHighlights(options: LineupFilterParams): Observable<LineupHighlights> {
+    const params = this.buildQueryParams(this.withoutBlanks({ ...options }));
+    return this.get(`${this.baseUrl}/lineups/highlights`, params).pipe(
+      map((data) => data as LineupHighlights),
+    );
+  }
+
+  // Returns every matching lineup, plus the data credit when it is needed.
+  exportLineups(options: LineupTableParams): Observable<Blob> {
+    const params = this.buildQueryParams(this.withoutBlanks({ ...options }));
+    return this.http
+      .get(`${this.baseUrl}/lineups/export`, {
+        headers: this.headers,
+        params,
+        responseType: 'blob',
+      })
+      .pipe(catchError(this.getErrorHandler()));
+  }
+
   getCounterTypes(): Observable<CounterType[]> {
     return this.get(`${this.baseUrl}/lineups/counter-types`).pipe(
       map((data) => (data as CounterType[]) || []),
@@ -152,13 +205,12 @@ export class LineupsService extends BaseService {
     options: SuggestedCounterParams,
   ): Observable<SuggestedCounterLineup | null> {
     const endpoint = `${this.baseUrl}/lineups/suggested-counter`;
-    const queryParams: Record<string, string | number> = {
+    const queryParams = this.withoutBlanks({
       counter_type: options.counterType,
       min_possessions: options.minPossessions,
-    };
-    if (options.teamId) {
-      queryParams['team_id'] = options.teamId;
-    }
+      team_id: options.teamId,
+      season: options.season,
+    });
     return this.get(endpoint, this.buildQueryParams(queryParams)).pipe(
       // The API returns {} when no lineup meets the possession cutoff.
       map((data) => {

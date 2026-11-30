@@ -6,8 +6,10 @@ import { map, shareReplay } from 'rxjs/operators';
 import { BaseService } from './base.service';
 
 export interface DatasetSummary {
-  source: 'nba' | 'sample';
+  source: 'nba' | 'sample' | 'unknown';
+  // Oldest first. Empty for the sample data, which has no season.
   seasons: string[];
+  season_details: { season: string; games: number }[];
   games: number;
   first_date: string | null;
   last_date: string | null;

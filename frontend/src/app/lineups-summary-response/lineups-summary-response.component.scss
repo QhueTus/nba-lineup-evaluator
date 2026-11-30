@@ -12,6 +12,13 @@ mat-form-field {
   margin-right: 20px;
 }
 
+.page-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 pre {
   background: #0b1d2a;
   color: #d9e2ec;
