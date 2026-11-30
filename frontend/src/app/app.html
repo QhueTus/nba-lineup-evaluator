@@ -1,4 +1,22 @@
 <div id="app-header">NBA Lineup Evaluator</div>
+@if (dataset?.source === 'nba' || datasetFailed) {
+  <aside id="data-credit" aria-label="Data source">
+    @if (dataset) {
+      <strong>Statistics from <a href="https://www.nba.com/" target="_blank" rel="noopener">NBA.com</a></strong>,
+    } @else {
+      <strong>Statistics may be from <a href="https://www.nba.com/" target="_blank" rel="noopener">NBA.com</a></strong>,
+    }
+    retrieved with <a href="https://github.com/swar/nba_api" target="_blank" rel="noopener">nba_api</a>.
+    @if (dataset?.games) {
+      Based on {{ dataset?.games }} {{ dataset?.seasons?.join(', ') }} regular season
+      {{ dataset?.games === 1 ? 'game' : 'games' }}
+      ({{ dataset?.first_date | date: 'MMM d, y' }} to {{ dataset?.last_date | date: 'MMM d, y' }}).
+      Teams may have played different numbers of these games.
+    }
+    Possessions and lineup metrics are calculated by this project and are not official NBA statistics. This
+    project is not affiliated with or endorsed by the NBA or nba_api.
+  </aside>
+}
 <nav mat-tab-nav-bar [tabPanel]="tabPanel">
   <a
     mat-tab-link

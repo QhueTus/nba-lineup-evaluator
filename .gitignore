@@ -18,6 +18,9 @@ ENV/
 .coverage
 htmlcov/
 
+# Downloaded NBA.com data (do not publish)
+backend/nba_cache/
+
 # Node / Angular
 frontend/node_modules/
 frontend/dist/
