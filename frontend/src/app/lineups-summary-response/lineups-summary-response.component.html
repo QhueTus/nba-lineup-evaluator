@@ -27,6 +27,6 @@
     <button mat-button [disabled]="page >= totalPages" (click)="setPage(page + 1)">Next</button>
   </div>
 
-  <div>API response for {{ leagueEndpoint }}</div>
+  <div class="api-endpoint">API response for {{ leagueEndpoint }}</div>
   <pre>{{ leagueApiResponse }}</pre>
 </section>

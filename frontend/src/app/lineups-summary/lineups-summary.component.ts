@@ -28,7 +28,11 @@ export interface MetricDefinition {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './lineups-summary.component.html',
-  styleUrl: './lineups-summary.component.scss',
+  // The small-screen styles must come second to override the desktop ones.
+  styleUrls: [
+    './lineups-summary.component.scss',
+    './lineups-summary.component.small-screens.scss',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LineupsSummaryComponent implements OnInit, OnDestroy {

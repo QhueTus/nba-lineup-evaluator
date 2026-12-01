@@ -1,0 +1,277 @@
+// Small-screen changes to lineups-summary.component.scss, which has the desktop
+// layout. This file must load after it.
+
+// Tablets and phones
+@media (max-width: 900px) {
+  .app-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+
+    .banner-brand {
+      .brand-logo-container { flex-shrink: 0; }
+      .brand-text .title-with-badge { flex-wrap: wrap; }
+      .brand-text .title-with-badge .platform-tag { font-size: 12px; }
+    }
+
+    .banner-actions {
+      gap: 10px;
+
+      .glossary-btn, .export-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        min-height: 44px;
+      }
+    }
+  }
+
+  .suggested-counter-card {
+    .suggested-counter-header-actions {
+      // iOS zooms the page when a field with text under 16px gets focus.
+      .counter-type-select { min-height: 44px; font-size: 16px; }
+      .mini-calc-btn { min-height: 44px; font-size: 13px; }
+    }
+
+    .section-label { font-size: 12px; }
+    .personnel-chips .player-name { overflow-wrap: anywhere; }
+    .suggested-counter-metrics .stat-pill {
+      .stat-lbl, .stat-weight { font-size: 12px; }
+    }
+  }
+
+  .kpi-panel {
+    .kpi-header { flex-wrap: wrap; gap: 6px; }
+    .kpi-header .kpi-tag { font-size: 12px; }
+    .kpi-team { flex-wrap: wrap; }
+    .kpi-team .pill-poss { font-size: 12px; }
+    .kpi-lineup-preview .mini-chip { font-size: 12px; overflow-wrap: anywhere; }
+  }
+
+  .console-box {
+    .segmented-control button { min-height: 44px; white-space: nowrap; }
+
+    .form-input {
+      box-sizing: border-box;
+      max-width: 100%;
+      height: 44px;
+      font-size: 16px;
+    }
+
+    .slider-input { height: 44px; margin: 0; }
+
+    .search-wrap {
+      .search-field { padding-right: 48px; }
+      .clear-search { right: 0; width: 44px; height: 44px; color: #475569; }
+    }
+
+    .view-tabs .view-tab {
+      min-height: 44px;
+
+      .tab-dot { flex-shrink: 0; }
+    }
+  }
+
+  .grid-card {
+    .table-responsive { overflow-x: visible; }
+
+    .table-scroll {
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+    }
+
+    .data-table {
+      // Collapsed borders do not move with sticky cells in every browser.
+      border-collapse: separate;
+      border-spacing: 0;
+
+      th, td { padding: 14px 12px; }
+      thead th { font-size: 12px; }
+      thead th .sort-icon, .diff-span { font-size: 12px; }
+
+      // The team column scrolls away. The lineup column stays, because there is
+      // no room to keep both and still show the stats.
+      .team-col {
+        min-width: 0;
+        white-space: normal;
+
+        .team-tag {
+          display: block;
+          width: 110px;
+          overflow-wrap: anywhere;
+        }
+      }
+
+      .player-col {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        min-width: 0;
+        white-space: normal;
+        box-shadow: 4px 0 6px -4px rgba(0, 0, 0, 0.25);
+
+        .lineup-chips { width: 220px; }
+        .lineup-chips .roster-badge { overflow-wrap: anywhere; }
+      }
+
+      // Sticky cells need a solid background to hide the stats behind them.
+      tbody .player-col { background: #FFFFFF; }
+      tbody tr:hover .player-col { background: #F8FAFC; }
+    }
+  }
+
+  .pagination-footer {
+    .page-size-selector {
+      flex-wrap: wrap;
+
+      select { min-height: 44px; font-size: 16px; }
+      .item-count-text { font-size: 13px; }
+    }
+
+    .page-controls {
+      .page-nav-btn { min-width: 44px; min-height: 44px; font-size: 13px; }
+      .page-numbers .page-num-btn { min-width: 44px; height: 44px; font-size: 13px; }
+    }
+  }
+
+  .modal-backdrop {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100dvh;
+  }
+
+  .glossary-modal {
+    max-height: 100%;
+
+    .modal-header {
+      gap: 12px;
+
+      .modal-close-btn { flex-shrink: 0; width: 44px; height: 44px; }
+    }
+
+    .category-filter-pills {
+      flex-wrap: wrap;
+
+      .cat-pill { min-height: 44px; font-size: 13px; }
+    }
+
+    .glossary-list {
+      overscroll-behavior: contain;
+
+      .glossary-item-card {
+        .metric-top { flex-wrap: wrap; }
+        .metric-top .m-cat-tag { font-size: 12px; }
+        .formula-box code { overflow-wrap: anywhere; }
+      }
+    }
+  }
+}
+
+// Phones
+@media (max-width: 600px) {
+  .scouting-container { padding: 16px; }
+
+  .app-banner {
+    padding: 16px;
+
+    .banner-brand { gap: 12px; }
+
+    .banner-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+
+      .glossary-btn, .export-btn { padding: 10px; }
+      .glossary-btn:first-child { grid-column: 1 / -1; }
+    }
+  }
+
+  .suggested-counter-card {
+    padding: 16px;
+
+    .suggested-counter-header-actions {
+      width: 100%;
+
+      .counter-type-select, .mini-calc-btn { width: 100%; }
+    }
+
+    .suggested-counter-personnel { width: 100%; }
+
+    .suggested-counter-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+
+      .stat-pill { min-width: 0; padding: 10px 8px; }
+    }
+  }
+
+  .kpi-deck { grid-template-columns: minmax(0, 1fr); }
+  .kpi-panel { padding: 16px; }
+
+  .console-box {
+    padding: 16px;
+
+    .filter-toolbar { gap: 16px; }
+    .filter-item, .filter-item.search-grow { flex: 1 1 100%; min-width: 0; }
+
+    .segmented-control {
+      display: flex;
+
+      button { flex: 1; padding: 8px 2px; }
+    }
+
+    .slider-input { width: 100%; }
+    .view-tabs { flex-direction: column; }
+  }
+
+  .grid-card .data-table {
+    .team-col .team-tag { width: 94px; }
+    .player-col .lineup-chips { width: 132px; gap: 4px; }
+    .player-col .lineup-chips .roster-badge { padding: 3px 6px; }
+  }
+
+  .pagination-footer {
+    padding: 16px 12px;
+
+    .page-size-selector .item-count-text { width: 100%; margin-left: 0; }
+
+    // Page numbers get their own row above the four buttons.
+    .page-controls {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr 1.5fr 1fr;
+      width: 100%;
+
+      .page-nav-btn { padding: 6px 4px; }
+
+      .page-numbers {
+        grid-row: 1;
+        grid-column: 1 / -1;
+        justify-content: center;
+
+        .page-num-btn { padding: 0 2px; }
+      }
+    }
+  }
+
+  .modal-backdrop { padding: 12px; }
+
+  .glossary-modal {
+    .modal-header, .category-filter-pills, .glossary-list { padding: 16px; }
+  }
+}
+
+// Phones held sideways. One row of categories leaves more room for the glossary.
+@media (max-width: 900px) and (max-height: 500px) {
+  .modal-backdrop { padding: 8px; }
+
+  .glossary-modal {
+    .modal-header, .category-filter-pills { padding-block: 8px; }
+
+    .category-filter-pills {
+      flex-shrink: 0;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+
+      .cat-pill { flex-shrink: 0; white-space: nowrap; }
+    }
+  }
+}

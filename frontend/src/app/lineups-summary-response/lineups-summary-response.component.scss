@@ -27,3 +27,40 @@ pre {
   overflow: auto;
   max-height: 70vh;
 }
+
+// Tablets and phones
+@media (max-width: 900px) {
+  .page-controls button {
+    min-height: 44px;
+  }
+
+  // The endpoint is one long string, so let it break anywhere.
+  .api-endpoint {
+    overflow-wrap: anywhere;
+  }
+}
+
+// Phones
+@media (max-width: 600px) {
+  .api-inspector {
+    padding: 16px;
+  }
+
+  h1 {
+    font-size: 24px;
+    line-height: 1.3;
+  }
+
+  mat-form-field {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .page-controls {
+    justify-content: space-between;
+  }
+
+  pre {
+    padding: 12px;
+  }
+}
