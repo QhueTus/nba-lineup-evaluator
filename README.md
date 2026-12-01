@@ -58,6 +58,8 @@ Each lineup record includes summed box-score stats for both ends, plus derived m
 
 `rebounding` adds up the weighted stat values. The other types rank each stat against every qualifying lineup in the league, then combine those ranks using the weights. If a lineup has no attempts to measure for a stat, it gets a middle rank. The weights are judgment calls, not the result of a trained model.
 
+PostgreSQL scores the lineups and sends back only the top ones. Each stat's Python and SQL formulas are defined together in `counters.py`, so change both. The PostgreSQL tests check that they choose the same lineup.
+
 `GET /api/v1/lineups/counter-types` lists the available types with their labels and descriptions.
 
 `GET /api/v1/dataset` returns the loaded data's source, seasons, number of games, dates and teams. It also has each season's number of games and dates. The dashboard uses it for the season and team filters and the data credit.
@@ -98,7 +100,7 @@ python manage.py test app.tests --exclude-tag=postgres    # no database needed
 python manage.py test app.tests                           # needs PostgreSQL
 ```
 
-The PostgreSQL tests create and delete their own database, named after the one in `DATABASE_URL` with `test_` in front. Use a local PostgreSQL server, not the live one. They compare every lineup size and all six counter types with the earlier calculation (kept in `app/tests/legacy_lineups.py`), using the sample data. They also cover resumed, refreshed and replaced imports.
+The PostgreSQL tests create and delete their own database, named after the one in `DATABASE_URL` with `test_` in front. Use a local PostgreSQL server, not the live one. They compare every lineup size and all six counter types with the earlier calculation (kept in `app/tests/legacy_lineups.py`), using the sample data. They also compare counter scoring in PostgreSQL and Python, including ties, missing stats and rounding, and check that CSV names and order match the table. They also cover resumed, refreshed and replaced imports.
 
 ## Running locally
 
@@ -285,18 +287,44 @@ These sizes include indexes and PostgreSQL's system tables. Space from old rows 
 | 100 lineups (the most per page)      | 243 ms      | 234 KB (17 KB)    | 64 KB                |
 | Last page or player search (4-player) | 338-477 ms | 21-24 KB (2-4 KB) | 9-14 KB              |
 | Highlights                           | 320-360 ms  | 8 KB (2 KB)       | 14 KB                |
-| Counter lineup, 179 qualify          | 110 ms      | 3 KB (1 KB)       | 117 KB               |
-| Counter lineup, 7,538 qualify        | 0.7-0.8 s   | 3 KB (1 KB)       | 3.5 MB               |
-| Counter lineup, all 50,122 qualify   | 4.6-5.0 s   | 3 KB (1 KB)       | 23 MB                |
-| CSV, all 4-player lineups            | 5.7 s       | 15.1 MB (1.5 MB)  | 27 MB                |
+
+Counter requests and CSV exports used to send far more data. These results are from a second generated season with the same number of games and possessions, where 2,019 five-player lineups reach 30 possessions. A proxy counted every byte PostgreSQL sent. Before and after, all 14 counter responses (every type at both minimums, plus one type for one team at each) and both CSVs were identical.
+
+| Request                                        | Sent before | Sent now | Time before | Time now    |
+| ---------------------------------------------- | ----------- | -------- | ----------- | ----------- |
+| Counter lineup, 2,019 qualify (the default)    | 1,058 KB    | 5.4 KB   | 0.27-0.31 s | 0.10-0.13 s |
+| Counter lineup, all 45,129 (`min_possessions=1`) | 21.6 MB   | 5.4 KB   | 4.2-4.6 s   | 0.4-2.4 s   |
+| CSV, all 116,579 4-player lineups              | 34.7 MB     | 5.9 MB   | 6.5 s       | 4.6 s       |
+| CSV, all 45,129 5-player lineups               | 14.5 MB     | 2.4 MB   | 2.5 s       | 1.9 s       |
+
+- **Counter lineups:** PostgreSQL scores every qualifying lineup in the league, then sends only the top ones. The amount sent stays about the same however many qualify. It still sends all team names, plus the chosen lineup's totals and player names. Fetching only the columns needed for scoring in Python would still have sent about 185-245 KB for 2,019 lineups, or 4-5 MB with `min_possessions=1`.
+- **CSV exports:** PostgreSQL sends player and team numbers instead of IDs, plus the totals needed to calculate the metrics. Every matching lineup is still included, with the credit when it is required. Larger files still send more data.
+- **No caching:** every request reads one season from one consistent view of the database. Nothing is cached that could show old data, partial totals or data without its credit.
 
 How these compare with the limits, checked on November 30, 2026 ([Neon](https://neon.com/docs/introduction/plans), [Vercel](https://vercel.com/docs/functions/limitations)):
 
 - **Neon Free storage (1 GB per project):** one season fits, even while replacing all of its data. Child branches also count toward the limit.
-- **Neon Free data transfer (5 GB per project each month):** **this is the tightest limit.** Data sent from Neon to Vercel counts, and Neon suspends the database until the next month if it runs out. About 190 full 4-player CSV exports would use all of it. So would about 220 counter requests with `min_possessions=1`. Real teams reuse lineups more than the generated season does, so many more than 179 could reach 30 possessions. If 2,000 do, each counter request would use about 1 MB, so about 5,000 would use the full 5 GB. Each dashboard visit makes at least one. These endpoints are public, so check usage in Neon and consider rate limiting before sharing the site widely.
-- **Neon Free compute (100 CU-hours per project each month):** that is 400 hours at 0.25 CU. The database sleeps after 5 minutes without use, so the first request after that takes longer. Compute use was not measured on Neon.
-- **Vercel response size (4.5 MB, unless streamed):** the largest page is 234 KB. The largest CSV is over the limit before compression, but 1.5 MB with gzip. It is also streamed. Browsers ask for gzip, but a tool that does not depends on streaming, which was not tested on Vercel.
-- **Vercel Hobby duration and memory (300 seconds and 2 GB):** locally, the slowest request took 5.7 seconds. CSV exports used up to 18 MB of Python memory, and the largest counter request used 233 MB.
+- **Neon Free data transfer (5 GB per project each month):** **this is still the tightest limit.** Data sent from Neon to Vercel counts. If it runs out, Neon suspends the database until the next month or until you upgrade. Based on the results above, 5 GB is about 926,000 counter requests, or about 850 of the largest CSVs (144 before). Other requests and connections also count. These endpoints are public and nothing limits how often they are used, so someone could still use up the 5 GB with repeated exports. See [Limiting data transfer](#limiting-data-transfer).
+- **Neon Free compute (100 CU-hours per project each month):** that is 400 hours at 0.25 CU. The database sleeps after 5 minutes without use, so the first request after that takes longer. Compute use was not measured on Neon. PostgreSQL now does the counter scoring, so large requests could take longer on a small Neon compute.
+- **Vercel response size (4.5 MB, unless streamed):** the largest page is 234 KB. The first season's largest CSV was 15.1 MB, which is over the limit, but 1.5 MB with gzip. Compressed sizes were not measured for the second season. It is also streamed. Browsers ask for gzip, but a tool that does not depends on streaming, which was not tested on Vercel.
+- **Vercel Hobby duration and memory (300 seconds and 2 GB):** locally, the slowest request now takes 4.6 seconds. The largest CSV export used about 18 MB of Python memory, and the largest counter request used about 0.1 MB (233 MB before).
+
+### Limiting data transfer
+
+No limits or service settings have been added. These are the options for Vercel Hobby and Neon Free, based on their documentation as of November 30, 2026. Check them again before relying on them.
+
+| Option | What it does | Tradeoffs |
+| ------ | ------------ | --------- |
+| [Vercel rate limit](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) | Limits requests from each IP address (or JA4 digest) over 10 seconds to 10 minutes. Hobby allows one rate limit rule, which counts toward its 3 custom rules, and includes 1,000,000 allowed requests. | Visitors over the limit normally get a 429 error, and people who share an IP share its limit. Each region counts separately. It is **not a monthly cap**: three of the largest CSVs every 10 minutes from one IP would use 5 GB in about 47 hours (about 8 hours before). |
+| [Vercel log rule](https://vercel.com/docs/vercel-firewall/vercel-waf/custom-rules) | Records matching requests, such as exports, without blocking them. Try this before adding a limit. | Uses one of the 3 custom rules and does not protect the database. |
+| [Vercel Attack Mode](https://vercel.com/docs/vercel-firewall/attack-mode) | Can be turned on for 1, 6 or 24 hours on any plan. | For emergencies. Visitors would notice it. |
+| [Neon usage](https://neon.com/docs/introduction/monitor-usage) | Data transfer is shown on the Projects page. The project API also returns `data_transfer_bytes`. | Someone has to check it. The documentation does not mention usage emails for Free. |
+| [Neon quota](https://neon.com/docs/guides/consumption-limits) | Suspends the database after a set amount of data transfer. The documentation does not say which plans can use it. | **It does not keep the site running**, because reaching it also suspends the database. |
+| [Neon Launch](https://neon.com/docs/introduction/plans) | Pay for what you use, with no monthly minimum. Each project includes 500 GB a month, then transfer is $0.10/GB. Emails are sent at 80% and 100% of a spending amount you choose. | Compute and storage are also charged. The emails cover total spending, not just transfer, and do not stop usage. |
+
+Vercel [Spend Management](https://vercel.com/docs/spend-management) is not available on Hobby. If Hobby runs out of an included amount, that feature may stop working until 30 days have passed.
+
+If exports need a limit, start with a log rule for `/api/v1/lineups/export` to see normal use. Then consider using Hobby's one rate limit rule for that path, because exports send the most data per request. Only a limit on total use that every server shares, such as a daily export allowance stored in the database, could cap monthly use. Visitors would notice it, and it has not been built.
 
 ## Author
 
