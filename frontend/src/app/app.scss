@@ -32,3 +32,30 @@
     color: #005a94;
   }
 }
+
+// Tablets and phones
+@media (max-width: 900px) {
+  // Makes the links easier to tap without moving the text.
+  #data-credit a {
+    padding-block: 4px;
+  }
+}
+
+// Phones
+@media (max-width: 600px) {
+  // Grows if the title wraps, so it can never cover the data credit.
+  #app-header {
+    display: flex;
+    align-items: center;
+    height: auto;
+    min-height: 60px;
+    padding: 8px 16px;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+
+  #data-credit {
+    padding: 10px 16px;
+    line-height: 1.7;
+  }
+}

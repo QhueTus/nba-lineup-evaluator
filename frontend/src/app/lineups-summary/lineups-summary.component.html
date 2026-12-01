@@ -276,120 +276,123 @@
       [attr.aria-busy]="isLoading"
       *ngIf="!errorMessage && (!isLoading || lineups.length)"
     >
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th class="sticky-col team-col">Team</th>
-            <th class="sticky-col-2 player-col">Lineup Personnel</th>
-            <th class="sortable text-right" (click)="setSort('total_possessions')">
-              Total Poss <span class="sort-icon">{{ sortColumn === 'total_possessions' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-            </th>
+      <!-- On small screens only this part scrolls sideways, so the page controls stay put. -->
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="sticky-col team-col">Team</th>
+              <th class="sticky-col-2 player-col">Lineup Personnel</th>
+              <th class="sortable text-right" (click)="setSort('total_possessions')">
+                Total Poss <span class="sort-icon">{{ sortColumn === 'total_possessions' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+              </th>
 
-            <ng-container *ngIf="activeMetricTab === 'core'">
-              <th class="sortable text-right" (click)="setSort('offensive_rating')">
-                ORtg <span class="sort-icon">{{ sortColumn === 'offensive_rating' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-              <th class="sortable text-right" (click)="setSort('defensive_rating')">
-                DRtg <span class="sort-icon">{{ sortColumn === 'defensive_rating' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-              <th class="sortable text-right" (click)="setSort('net_rating')">
-                Net Rating <span class="sort-icon">{{ sortColumn === 'net_rating' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-              <th class="text-right">Pts (+/-)</th>
-            </ng-container>
+              <ng-container *ngIf="activeMetricTab === 'core'">
+                <th class="sortable text-right" (click)="setSort('offensive_rating')">
+                  ORtg <span class="sort-icon">{{ sortColumn === 'offensive_rating' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+                <th class="sortable text-right" (click)="setSort('defensive_rating')">
+                  DRtg <span class="sort-icon">{{ sortColumn === 'defensive_rating' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+                <th class="sortable text-right" (click)="setSort('net_rating')">
+                  Net Rating <span class="sort-icon">{{ sortColumn === 'net_rating' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+                <th class="text-right">Pts (+/-)</th>
+              </ng-container>
 
-            <ng-container *ngIf="activeMetricTab === 'four_factors'">
-              <th class="sortable text-right" (click)="setSort('offensive_efg_pct')">
-                Off eFG% <span class="sort-icon">{{ sortColumn === 'offensive_efg_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-              <th class="sortable text-right" (click)="setSort('defensive_efg_pct')">
-                Def eFG% <span class="sort-icon">{{ sortColumn === 'defensive_efg_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-              <th class="sortable text-right" (click)="setSort('offensive_tov_pct')">
-                Off TOV% <span class="sort-icon">{{ sortColumn === 'offensive_tov_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-              <th class="sortable text-right" (click)="setSort('offensive_oreb_pct')">
-                OREB% <span class="sort-icon">{{ sortColumn === 'offensive_oreb_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-              <th class="sortable text-right" (click)="setSort('defensive_dreb_pct')">
-                DREB% <span class="sort-icon">{{ sortColumn === 'defensive_dreb_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-              <th class="sortable text-right" (click)="setSort('offensive_ft_rate')">
-                FTR <span class="sort-icon">{{ sortColumn === 'offensive_ft_rate' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-            </ng-container>
+              <ng-container *ngIf="activeMetricTab === 'four_factors'">
+                <th class="sortable text-right" (click)="setSort('offensive_efg_pct')">
+                  Off eFG% <span class="sort-icon">{{ sortColumn === 'offensive_efg_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+                <th class="sortable text-right" (click)="setSort('defensive_efg_pct')">
+                  Def eFG% <span class="sort-icon">{{ sortColumn === 'defensive_efg_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+                <th class="sortable text-right" (click)="setSort('offensive_tov_pct')">
+                  Off TOV% <span class="sort-icon">{{ sortColumn === 'offensive_tov_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+                <th class="sortable text-right" (click)="setSort('offensive_oreb_pct')">
+                  OREB% <span class="sort-icon">{{ sortColumn === 'offensive_oreb_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+                <th class="sortable text-right" (click)="setSort('defensive_dreb_pct')">
+                  DREB% <span class="sort-icon">{{ sortColumn === 'defensive_dreb_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+                <th class="sortable text-right" (click)="setSort('offensive_ft_rate')">
+                  FTR <span class="sort-icon">{{ sortColumn === 'offensive_ft_rate' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+              </ng-container>
 
-            <ng-container *ngIf="activeMetricTab === 'shooting'">
-              <th class="sortable text-right" (click)="setSort('offensive_ts_pct')">
-                True Shooting (TS%) <span class="sort-icon">{{ sortColumn === 'offensive_ts_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-              <th class="sortable text-right" (click)="setSort('offensive_3par')">
-                3P Attempt Rate (3PAr) <span class="sort-icon">{{ sortColumn === 'offensive_3par' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-              <th class="sortable text-right" (click)="setSort('offensive_fg_pct')">
-                Overall FG% <span class="sort-icon">{{ sortColumn === 'offensive_fg_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-              <th class="sortable text-right" (click)="setSort('offensive_fg3_pct')">
-                3P% <span class="sort-icon">{{ sortColumn === 'offensive_fg3_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
-              </th>
-            </ng-container>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let row of lineups">
-            <td class="sticky-col team-col">
-              <span class="team-tag" [ngClass]="row.team_name.toLowerCase().replace(' ', '-')">
-                {{ row.team_name }}
-              </span>
-            </td>
-            <td class="sticky-col-2 player-col">
-              <div class="lineup-chips">
-                <span class="roster-badge" *ngFor="let player of row.players">
-                  {{ player.name }}
-                </span>
-              </div>
-            </td>
-            <td class="text-right font-mono font-bold">{{ row.total_possessions }}</td>
-
-            <ng-container *ngIf="activeMetricTab === 'core'">
-              <td class="text-right font-mono">{{ row.offensive_rating | number:'1.1-1' }}</td>
-              <td class="text-right font-mono">{{ row.defensive_rating | number:'1.1-1' }}</td>
-              <td class="text-right">
-                <span
-                  class="net-badge"
-                  [class.net-pos]="row.net_rating > 0"
-                  [class.net-neg]="row.net_rating < 0"
-                  [class.net-even]="row.net_rating === 0"
-                >
-                  {{ row.net_rating > 0 ? '+' : '' }}{{ row.net_rating | number:'1.1-1' }}
+              <ng-container *ngIf="activeMetricTab === 'shooting'">
+                <th class="sortable text-right" (click)="setSort('offensive_ts_pct')">
+                  True Shooting (TS%) <span class="sort-icon">{{ sortColumn === 'offensive_ts_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+                <th class="sortable text-right" (click)="setSort('offensive_3par')">
+                  3P Attempt Rate (3PAr) <span class="sort-icon">{{ sortColumn === 'offensive_3par' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+                <th class="sortable text-right" (click)="setSort('offensive_fg_pct')">
+                  Overall FG% <span class="sort-icon">{{ sortColumn === 'offensive_fg_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+                <th class="sortable text-right" (click)="setSort('offensive_fg3_pct')">
+                  3P% <span class="sort-icon">{{ sortColumn === 'offensive_fg3_pct' ? (sortAsc ? '▲' : '▼') : '' }}</span>
+                </th>
+              </ng-container>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of lineups">
+              <td class="sticky-col team-col">
+                <span class="team-tag" [ngClass]="row.team_name.toLowerCase().replace(' ', '-')">
+                  {{ row.team_name }}
                 </span>
               </td>
-              <td class="text-right font-mono">
-                {{ row.offensive_points }} - {{ row.defensive_points }}
-                <span class="diff-span" [class.pos]="row.offensive_points >= row.defensive_points">
-                  ({{ row.offensive_points - row.defensive_points >= 0 ? '+' : '' }}{{ row.offensive_points - row.defensive_points }})
-                </span>
+              <td class="sticky-col-2 player-col">
+                <div class="lineup-chips">
+                  <span class="roster-badge" *ngFor="let player of row.players">
+                    {{ player.name }}
+                  </span>
+                </div>
               </td>
-            </ng-container>
+              <td class="text-right font-mono font-bold">{{ row.total_possessions }}</td>
 
-            <ng-container *ngIf="activeMetricTab === 'four_factors'">
-              <td class="text-right font-mono">{{ (row.offensive_efg_pct * 100) | number:'1.1-1' }}%</td>
-              <td class="text-right font-mono">{{ (row.defensive_efg_pct * 100) | number:'1.1-1' }}%</td>
-              <td class="text-right font-mono">{{ row.offensive_tov_pct | number:'1.1-1' }}%</td>
-              <td class="text-right font-mono">{{ row.offensive_oreb_pct | number:'1.1-1' }}%</td>
-              <td class="text-right font-mono glass-highlight">{{ row.defensive_dreb_pct | number:'1.1-1' }}%</td>
-              <td class="text-right font-mono">{{ row.offensive_ft_rate | number:'1.2-2' }}</td>
-            </ng-container>
+              <ng-container *ngIf="activeMetricTab === 'core'">
+                <td class="text-right font-mono">{{ row.offensive_rating | number:'1.1-1' }}</td>
+                <td class="text-right font-mono">{{ row.defensive_rating | number:'1.1-1' }}</td>
+                <td class="text-right">
+                  <span
+                    class="net-badge"
+                    [class.net-pos]="row.net_rating > 0"
+                    [class.net-neg]="row.net_rating < 0"
+                    [class.net-even]="row.net_rating === 0"
+                  >
+                    {{ row.net_rating > 0 ? '+' : '' }}{{ row.net_rating | number:'1.1-1' }}
+                  </span>
+                </td>
+                <td class="text-right font-mono">
+                  {{ row.offensive_points }} - {{ row.defensive_points }}
+                  <span class="diff-span" [class.pos]="row.offensive_points >= row.defensive_points">
+                    ({{ row.offensive_points - row.defensive_points >= 0 ? '+' : '' }}{{ row.offensive_points - row.defensive_points }})
+                  </span>
+                </td>
+              </ng-container>
 
-            <ng-container *ngIf="activeMetricTab === 'shooting'">
-              <td class="text-right font-mono">{{ (row.offensive_ts_pct * 100) | number:'1.1-1' }}%</td>
-              <td class="text-right font-mono">{{ (row.offensive_3par * 100) | number:'1.1-1' }}%</td>
-              <td class="text-right font-mono">{{ (row.offensive_fg_pct * 100) | number:'1.1-1' }}%</td>
-              <td class="text-right font-mono">{{ (row.offensive_fg3_pct * 100) | number:'1.1-1' }}%</td>
-            </ng-container>
-          </tr>
-        </tbody>
-      </table>
+              <ng-container *ngIf="activeMetricTab === 'four_factors'">
+                <td class="text-right font-mono">{{ (row.offensive_efg_pct * 100) | number:'1.1-1' }}%</td>
+                <td class="text-right font-mono">{{ (row.defensive_efg_pct * 100) | number:'1.1-1' }}%</td>
+                <td class="text-right font-mono">{{ row.offensive_tov_pct | number:'1.1-1' }}%</td>
+                <td class="text-right font-mono">{{ row.offensive_oreb_pct | number:'1.1-1' }}%</td>
+                <td class="text-right font-mono glass-highlight">{{ row.defensive_dreb_pct | number:'1.1-1' }}%</td>
+                <td class="text-right font-mono">{{ row.offensive_ft_rate | number:'1.2-2' }}</td>
+              </ng-container>
+
+              <ng-container *ngIf="activeMetricTab === 'shooting'">
+                <td class="text-right font-mono">{{ (row.offensive_ts_pct * 100) | number:'1.1-1' }}%</td>
+                <td class="text-right font-mono">{{ (row.offensive_3par * 100) | number:'1.1-1' }}%</td>
+                <td class="text-right font-mono">{{ (row.offensive_fg_pct * 100) | number:'1.1-1' }}%</td>
+                <td class="text-right font-mono">{{ (row.offensive_fg3_pct * 100) | number:'1.1-1' }}%</td>
+              </ng-container>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <div *ngIf="totalLineups === 0" class="empty-state">
         <div class="empty-icon">🔍</div>
