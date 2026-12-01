@@ -195,18 +195,28 @@ def filter_lineups(
     return lineups
 
 
+def sort_order(ascending: bool = False) -> list[Any]:
+    """Return the order for totals that have a sort_value.
+
+    Ties go to the larger sample, then a fixed order. Without a fixed order, a
+    lineup could be repeated or missing between pages.
+    """
+    value = F("sort_value")
+    return [
+        value.asc() if ascending else value.desc(),
+        F("sample").desc(),
+        F("team_id").asc(),
+        F("player_ids").asc(),
+    ]
+
+
 def sort_lineups(
     lineups: QuerySet[LineupTotal],
     sort_by: str = DEFAULT_SORT,
     ascending: bool = False,
 ) -> QuerySet[LineupTotal]:
-    """Sort totals. Ties go to the larger sample, then a fixed order.
-
-    Without a fixed order, a lineup could be repeated or missing between pages.
-    """
-    value = F("sort_value")
     return lineups.annotate(sort_value=SORT_FIELDS[sort_by]).order_by(
-        value.asc() if ascending else value.desc(), "-sample", "team_id", "player_ids"
+        *sort_order(ascending)
     )
 
 

@@ -12,7 +12,8 @@ from app.helpers.counters import (
 )
 
 URL = "/api/v1/lineups/suggested-counter"
-LEAGUE = "app.helpers.counters.get_lineup_league_summary_stats"
+# The part that uses the database. test_counters_db.py tests which lineup it picks.
+FIND_BEST = "app.helpers.counters._find_best_lineup"
 
 
 def make_lineup(name, team="team-a", **overrides):
@@ -201,32 +202,32 @@ class CounterApiTests(SimpleTestCase):
         self.assertEqual(data[0]["id"], "rebounding")
 
     def test_defaults_to_rebounding_and_thirty_possessions(self):
-        with patch(LEAGUE, return_value=[make_lineup("a")]) as league:
+        with patch(FIND_BEST, return_value=make_lineup("a")) as find_best:
             data = self.client.get(URL).json()
-        league.assert_called_once_with(lineup_size=5, min_possessions=30)
+        rebounding = COUNTER_TYPES_BY_ID["rebounding"]
+        find_best.assert_called_once_with(rebounding, 30, None, None)
         self.assertEqual(data["counter"]["type"], "rebounding")
 
     def test_type_and_team_are_applied(self):
-        lineups = [
-            make_lineup("a"),
-            make_lineup("b", "team-b", offensive_turnovers=9),
-        ]
+        lineup = make_lineup("b", "team-b", offensive_turnovers=9)
         params = {"counter_type": "ball_pressure", "team_id": "team-b"}
-        with patch(LEAGUE, return_value=lineups):
+        with patch(FIND_BEST, return_value=lineup) as find_best:
             data = self.client.get(URL, params).json()
+        ball_pressure = COUNTER_TYPES_BY_ID["ball_pressure"]
+        find_best.assert_called_once_with(ball_pressure, 30, "team-b", None)
         self.assertEqual(data["player_ids"], ["b"])
         self.assertEqual(
             [s["label"] for s in data["counter"]["stats"]], ["Own TOV%", "TS%"]
         )
 
     def test_unknown_type_returns_400_without_querying(self):
-        with patch(LEAGUE) as league:
+        with patch(FIND_BEST) as find_best:
             response = self.client.get(URL, {"counter_type": "nope"})
         self.assertEqual(response.status_code, 400)
         self.assertIn("perimeter_shooting", response.json()["detail"])
-        league.assert_not_called()
+        find_best.assert_not_called()
 
     def test_empty_result_returns_empty_object(self):
-        with patch(LEAGUE, return_value=[]):
+        with patch(FIND_BEST, return_value=None):
             response = self.client.get(URL)
         self.assertEqual((response.status_code, response.json()), (200, {}))
