@@ -1,6 +1,8 @@
 // Small-screen changes to lineups-summary.component.scss, which has the desktop
 // layout. This file must load after it.
 
+@use '../../vars.scss' as *;
+
 // Tablets and phones
 @media (max-width: 900px) {
   .app-banner {
@@ -61,7 +63,7 @@
 
     .search-wrap {
       .search-field { padding-right: 48px; }
-      .clear-search { right: 0; width: 44px; height: 44px; color: #475569; }
+      .clear-search { right: 0; width: 44px; height: 44px; color: $color-text-secondary; }
     }
 
     .view-tabs .view-tab {
@@ -114,8 +116,13 @@
       }
 
       // Sticky cells need a solid background to hide the stats behind them.
-      tbody .player-col { background: #FFFFFF; }
-      tbody tr:hover .player-col { background: #F8FAFC; }
+      tbody .player-col { background: $color-white; }
+
+      // The team column can scroll out of view, so mark the lineup column instead.
+      tbody tr:hover .team-col { box-shadow: none; }
+      tbody tr:hover .player-col {
+        box-shadow: inset 3px 0 0 $color-blue, 4px 0 6px -4px rgba(0, 0, 0, 0.25);
+      }
     }
   }
 

@@ -1,1 +1,32 @@
-$color-brand-blue: #007ac1;
+// Main colors
+$color-blue: #1D428A;
+$color-blue-deep: #0F2550;
+$color-red: #C8102E; // Decoration only. It looks too much like $negative-text to use near stats.
+$color-white: #FFFFFF;
+$color-page: #F3F6FB;
+$color-tint: #E8EEF8;
+$color-gray: #F1F5F9;
+$color-gray-light: #F8FAFC;
+
+// Text and borders
+$color-text: #1E293B;
+$color-text-secondary: #475569;
+$color-text-on-blue: #CBD5E1;
+$color-code-on-blue: #BFDBFE;
+$color-border: #E2E8F0;
+$color-control-border: #64748B; // Dark enough to see the edges of inputs and buttons.
+
+// Colors with a meaning. Keep these separate from the main colors.
+$positive-bg: #DCFCE7;
+$positive-text: #15803D;
+$positive-on-dark: #4ADE80;
+$negative-bg: #FEE2E2;
+$negative-text: #B91C1C;
+$even-bg: #F1F5F9;
+$even-text: #475569;
+$highlight-orange: #EF3B24;
+$highlight-orange-bg: #FFEDD5;
+$highlight-orange-text: #C2410C;
+$highlight-blue: #007AC1;
+$highlight-blue-bg: #E0F2FE;
+$highlight-blue-text: #0369A1;

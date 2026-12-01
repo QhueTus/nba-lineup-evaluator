@@ -1,27 +1,8 @@
-@use 'sass:color';
-
-// Brand color system
-$brand-navy: #002D62;
-$brand-blue: #007AC1;
-$brand-orange: #EF3B24;
-$brand-gold: #FDBB30;
-$dark-surface: #0B192C;
-$card-bg: #FFFFFF;
-$slate-50: #F8FAFC;
-$slate-100: #F1F5F9;
-$slate-200: #E2E8F0;
-$slate-400: #94A3B8;
-$slate-600: #475569;
-$slate-800: #1E293B;
-
-$pos-green-bg: #DCFCE7;
-$pos-green-text: #15803D;
-$neg-red-bg: #FEE2E2;
-$neg-red-text: #B91C1C;
+@use '../../vars.scss' as *;
 
 :host {
   display: block;
-  background-color: #F4F6F9;
+  background-color: $color-page;
   min-height: 100vh;
 }
 
@@ -30,19 +11,22 @@ $neg-red-text: #B91C1C;
   margin: 0 auto;
   padding: 24px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  color: $slate-800;
+  color: $color-text;
 }
+
+// Focus outlines must be white on dark blue.
+.app-banner, .suggested-counter-card, .modal-header { --focus-color: #{$color-white}; }
 
 // App Header
 .app-banner {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: linear-gradient(135deg, $brand-navy 0%, #001A38 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, $color-blue 0%, $color-blue-deep 100%);
+  color: $color-white;
   padding: 20px 28px;
   border-radius: 14px;
-  box-shadow: 0 4px 14px rgba(0, 45, 98, 0.18);
+  box-shadow: 0 4px 14px rgba($color-blue, 0.18);
   margin-bottom: 24px;
 
   .banner-brand {
@@ -56,7 +40,7 @@ $neg-red-text: #B91C1C;
       justify-content: center;
       width: 52px;
       height: 52px;
-      background: #FFFFFF;
+      background: $color-white;
       border-radius: 12px;
       padding: 4px;
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
@@ -81,12 +65,12 @@ $neg-red-text: #B91C1C;
           font-size: 20px;
           font-weight: 800;
           letter-spacing: -0.5px;
-          color: #FFFFFF;
+          color: $color-white;
         }
 
         .platform-tag {
-          background: $brand-blue;
-          color: #FFFFFF;
+          background: $color-red;
+          color: $color-white;
           font-size: 11px;
           font-weight: 800;
           padding: 2px 8px;
@@ -98,7 +82,7 @@ $neg-red-text: #B91C1C;
 
       .sub-badge {
         font-size: 12px;
-        color: $slate-400;
+        color: $color-text-on-blue;
         font-weight: 500;
         display: block;
         margin-top: 4px;
@@ -119,9 +103,9 @@ $neg-red-text: #B91C1C;
   }
 
   .export-btn {
-    background: rgba(255, 255, 255, 0.1);
-    color: #FFFFFF;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba($color-white, 0.12);
+    color: $color-white;
+    border: 1px solid rgba($color-white, 0.6);
     padding: 10px 18px;
     border-radius: 8px;
     font-size: 13px;
@@ -133,8 +117,8 @@ $neg-red-text: #B91C1C;
     gap: 8px;
 
     &:hover {
-      background: $brand-blue;
-      border-color: $brand-blue;
+      background: $color-white;
+      color: $color-blue;
     }
   }
 }
@@ -143,7 +127,7 @@ $neg-red-text: #B91C1C;
 .highlight-note {
   margin: 0 0 12px;
   font-size: 13px;
-  color: $slate-600;
+  color: $color-text-secondary;
 }
 
 .kpi-deck {
@@ -154,17 +138,17 @@ $neg-red-text: #B91C1C;
 }
 
 .kpi-panel {
-  background: $card-bg;
+  background: $color-white;
   border-radius: 12px;
   padding: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  border: 1px solid $slate-200;
+  border: 1px solid $color-border;
   position: relative;
   overflow: hidden;
 
-  &.primary-border { border-top: 4px solid $pos-green-text; }
-  &.orange-border { border-top: 4px solid $brand-orange; }
-  &.blue-border { border-top: 4px solid $brand-blue; }
+  &.primary-border { border-top: 4px solid $positive-text; }
+  &.orange-border { border-top: 4px solid $highlight-orange; }
+  &.blue-border { border-top: 4px solid $highlight-blue; }
 
   .kpi-header {
     display: flex;
@@ -177,7 +161,7 @@ $neg-red-text: #B91C1C;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.6px;
-      color: $slate-600;
+      color: $color-text-secondary;
     }
 
     .kpi-tag {
@@ -187,9 +171,9 @@ $neg-red-text: #B91C1C;
       padding: 3px 8px;
       border-radius: 6px;
 
-      &.success { background: $pos-green-bg; color: $pos-green-text; }
-      &.orange { background: #FFEDD5; color: #C2410C; }
-      &.blue { background: #E0F2FE; color: #0369A1; }
+      &.success { background: $positive-bg; color: $positive-text; }
+      &.orange { background: $highlight-orange-bg; color: $highlight-orange-text; }
+      &.blue { background: $highlight-blue-bg; color: $highlight-blue-text; }
     }
   }
 
@@ -199,9 +183,9 @@ $neg-red-text: #B91C1C;
     line-height: 1.1;
     margin-bottom: 8px;
 
-    &.positive { color: $pos-green-text; }
-    &.accent { color: $brand-orange; }
-    &.blue { color: $brand-blue; }
+    &.positive { color: $positive-text; }
+    &.accent { color: $highlight-orange; }
+    &.blue { color: $highlight-blue; }
   }
 
   .kpi-team {
@@ -213,8 +197,8 @@ $neg-red-text: #B91C1C;
 
     .pill-poss {
       font-size: 11px;
-      color: $slate-600;
-      background: $slate-100;
+      color: $color-text-secondary;
+      background: $color-gray;
       padding: 2px 6px;
       border-radius: 4px;
       font-weight: 600;
@@ -227,33 +211,33 @@ $neg-red-text: #B91C1C;
     gap: 6px;
 
     .mini-chip {
-      background: $slate-100;
-      color: $slate-800;
+      background: $color-gray;
+      color: $color-text;
       font-size: 11px;
       font-weight: 600;
       padding: 4px 8px;
       border-radius: 6px;
-      border: 1px solid $slate-200;
+      border: 1px solid $color-border;
     }
 
     .stat-highlight {
       font-size: 12px;
       font-weight: 700;
-      color: $slate-600;
-      background: $slate-50;
+      color: $color-text-secondary;
+      background: $color-gray-light;
       padding: 4px 10px;
       border-radius: 6px;
-      border: 1px solid $slate-200;
+      border: 1px solid $color-border;
     }
   }
 }
 
 // Console & Filter Controls
 .console-box {
-  background: $card-bg;
+  background: $color-white;
   border-radius: 12px;
   padding: 20px 24px;
-  border: 1px solid $slate-200;
+  border: 1px solid $color-border;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   margin-bottom: 24px;
 
@@ -275,7 +259,7 @@ $neg-red-text: #B91C1C;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      color: $slate-600;
+      color: $color-text-secondary;
     }
 
     .label-with-val {
@@ -286,7 +270,7 @@ $neg-red-text: #B91C1C;
       .val-counter {
         font-size: 12px;
         font-weight: 800;
-        color: $brand-blue;
+        color: $color-blue;
       }
     }
 
@@ -297,7 +281,7 @@ $neg-red-text: #B91C1C;
 
   .segmented-control {
     display: inline-flex;
-    background: $slate-100;
+    background: $color-gray;
     border-radius: 8px;
     padding: 3px;
     gap: 2px;
@@ -308,15 +292,15 @@ $neg-red-text: #B91C1C;
       padding: 8px 14px;
       font-size: 13px;
       font-weight: 700;
-      color: $slate-600;
+      color: $color-text-secondary;
       border-radius: 6px;
       cursor: pointer;
       transition: all 0.15s ease;
 
       &.active {
-        background: $brand-navy;
-        color: #FFFFFF;
-        box-shadow: 0 2px 4px rgba(0, 45, 98, 0.2);
+        background: $color-blue;
+        color: $color-white;
+        box-shadow: 0 2px 4px rgba($color-blue, 0.2);
       }
     }
   }
@@ -324,22 +308,21 @@ $neg-red-text: #B91C1C;
   .form-input {
     height: 40px;
     padding: 8px 14px;
-    border: 1.5px solid $slate-200;
+    border: 1.5px solid $color-control-border;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 500;
-    color: $slate-800;
-    background: #FFFFFF;
-    outline: none;
+    color: $color-text;
+    background: $color-white;
     transition: border-color 0.2s;
 
     &:focus {
-      border-color: $brand-blue;
+      border-color: $color-blue;
     }
   }
 
   .slider-input {
-    accent-color: $brand-blue;
+    accent-color: $color-blue;
     height: 6px;
     margin-top: 10px;
   }
@@ -359,49 +342,50 @@ $neg-red-text: #B91C1C;
       right: 10px;
       background: none;
       border: none;
-      color: $slate-400;
+      color: $color-text-secondary;
       cursor: pointer;
       font-size: 14px;
-      &:hover { color: $slate-800; }
+      &:hover { color: $color-text; }
     }
   }
 
   .view-tabs {
     display: flex;
     gap: 10px;
-    border-top: 1px solid $slate-200;
+    border-top: 1px solid $color-border;
     padding-top: 18px;
     overflow-x: auto;
 
     .view-tab {
-      background: $slate-100;
+      background: $color-gray;
       border: 1px solid transparent;
       padding: 10px 18px;
       border-radius: 8px;
       font-size: 13px;
       font-weight: 700;
-      color: $slate-600;
+      color: $color-text-secondary;
       cursor: pointer;
       display: flex;
       align-items: center;
       gap: 8px;
       transition: all 0.2s;
+      outline-offset: -2px; // The row of tabs cuts off outlines drawn outside them.
 
       .tab-dot {
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: $slate-400;
+        background: $color-control-border;
       }
 
       &.active {
-        background: #FFFFFF;
-        border-color: $slate-200;
-        color: $brand-navy;
+        background: $color-white;
+        border-color: $color-border;
+        color: $color-blue;
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
 
         .tab-dot {
-          background: $brand-blue;
+          background: $color-blue;
         }
       }
     }
@@ -411,13 +395,13 @@ $neg-red-text: #B91C1C;
 // Suggested counter lineup card styles
 .suggested-counter-card {
   position: relative;
-  background: linear-gradient(135deg, #0A192F 0%, #002D62 100%);
+  background: $color-blue-deep;
   border-radius: 14px;
-  color: #FFFFFF;
+  color: $color-white;
   padding: 24px;
   margin-bottom: 24px;
-  box-shadow: 0 10px 25px -5px rgba(0, 45, 98, 0.3);
-  border: 1px solid rgba(0, 122, 193, 0.4);
+  box-shadow: 0 10px 25px -5px rgba($color-blue, 0.3);
+  border: 1px solid $color-blue;
   overflow: hidden;
 
   .suggested-counter-badge-row {
@@ -433,8 +417,8 @@ $neg-red-text: #B91C1C;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: rgba(239, 59, 36, 0.15);
-    border: 1px solid rgba(239, 59, 36, 0.4);
+    background: rgba($color-white, 0.12);
+    border: 1px solid rgba($color-white, 0.4);
     padding: 6px 14px;
     border-radius: 20px;
 
@@ -442,7 +426,7 @@ $neg-red-text: #B91C1C;
     .suggested-counter-tag {
       font-size: 13px;
       font-weight: 800;
-      color: #FFA07A;
+      color: $color-white;
       letter-spacing: 0.5px;
       text-transform: uppercase;
     }
@@ -465,9 +449,9 @@ $neg-red-text: #B91C1C;
     }
 
     .mini-calc-btn {
-      background: rgba(56, 189, 248, 0.15);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #38BDF8;
+      background: rgba($color-white, 0.12);
+      border: 1px solid rgba($color-white, 0.6);
+      color: $color-white;
       font-size: 11px;
       font-weight: 700;
       padding: 6px 12px;
@@ -476,8 +460,8 @@ $neg-red-text: #B91C1C;
       transition: all 0.2s;
 
       &:hover {
-        background: #38BDF8;
-        color: #002D62;
+        background: $color-white;
+        color: $color-blue;
       }
     }
   }
@@ -500,7 +484,7 @@ $neg-red-text: #B91C1C;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.8px;
-    color: #94A3B8;
+    color: $color-text-on-blue;
     margin-bottom: 8px;
   }
 
@@ -513,15 +497,15 @@ $neg-red-text: #B91C1C;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: #FFFFFF;
-      color: #002D62;
+      background: $color-white;
+      color: $color-blue;
       padding: 6px 12px;
       border-radius: 8px;
       font-size: 13px;
       font-weight: 700;
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 
-      .player-number { color: $brand-orange; }
+      .player-number { color: $color-blue; }
     }
   }
 
@@ -542,24 +526,24 @@ $neg-red-text: #B91C1C;
 
       &:hover {
         transform: translateY(-2px);
-        border-color: #38BDF8 !important;
+        border-color: $color-white !important;
       }
 
       .stat-lbl {
         display: block;
         font-size: 11px;
         font-weight: 700;
-        color: #94A3B8;
+        color: $color-text-on-blue;
         text-transform: uppercase;
       }
 
       .stat-val {
         font-size: 18px;
         font-weight: 800;
-        color: #FFFFFF;
+        color: $color-white;
         font-family: ui-monospace, monospace;
 
-        &.pos { color: #4ADE80; }
+        &.pos { color: $positive-on-dark; }
       }
 
       .stat-weight {
@@ -571,14 +555,14 @@ $neg-red-text: #B91C1C;
 
   .suggested-counter-tactical-briefing {
     background: rgba(0, 0, 0, 0.25);
-    border-left: 3px solid #38BDF8;
+    border-left: 3px solid $color-white;
     padding: 12px 16px;
     border-radius: 0 8px 8px 0;
     font-size: 13px;
     line-height: 1.5;
-    color: #CBD5E1;
+    color: $color-text-on-blue;
 
-    strong { color: #FFFFFF; }
+    strong { color: $color-white; }
 
     .counter-method {
       display: block;
@@ -589,9 +573,9 @@ $neg-red-text: #B91C1C;
 
 // Data Grid Card
 .grid-card {
-  background: $card-bg;
+  background: $color-white;
   border-radius: 14px;
-  border: 1px solid $slate-200;
+  border: 1px solid $color-border;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 
@@ -612,40 +596,36 @@ $neg-red-text: #B91C1C;
 
     th, td {
       padding: 14px 18px;
-      border-bottom: 1px solid $slate-200;
+      border-bottom: 1px solid $color-border;
       white-space: nowrap;
     }
 
     thead th {
-      background: $slate-50;
+      background: $color-gray-light;
       font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.6px;
-      color: $slate-600;
+      color: $color-text-secondary;
 
       &.sortable {
         cursor: pointer;
         user-select: none;
         &:hover {
-          color: $brand-navy;
-          background: color.adjust($slate-50, $lightness: -2%);
+          color: $color-blue;
+          background: $color-tint;
         }
       }
 
       .sort-icon {
-        color: $brand-blue;
+        color: $color-blue;
         font-size: 10px;
         margin-left: 4px;
       }
     }
 
-    tbody tr {
-      transition: background-color 0.15s;
-      &:hover {
-        background-color: #F8FAFC;
-      }
-    }
+    // A colored row background would make some of the stats harder to read.
+    tbody tr:hover .team-col { box-shadow: inset 3px 0 0 $color-blue; }
 
     .text-right { text-align: right; }
     .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
@@ -656,7 +636,7 @@ $neg-red-text: #B91C1C;
       .team-tag {
         font-weight: 800;
         font-size: 12px;
-        color: $brand-navy;
+        color: $color-blue;
       }
     }
 
@@ -668,13 +648,13 @@ $neg-red-text: #B91C1C;
         gap: 6px;
 
         .roster-badge {
-          background: #EEF2F6;
-          color: #1E293B;
+          background: $color-tint;
+          color: $color-text;
           font-weight: 600;
           font-size: 12px;
           padding: 4px 10px;
           border-radius: 6px;
-          border: 1px solid #DCE3EA;
+          border: 1px solid $color-border;
         }
       }
     }
@@ -688,16 +668,16 @@ $neg-red-text: #B91C1C;
       border-radius: 8px;
 
       &.net-pos {
-        background: $pos-green-bg;
-        color: $pos-green-text;
+        background: $positive-bg;
+        color: $positive-text;
       }
       &.net-neg {
-        background: $neg-red-bg;
-        color: $neg-red-text;
+        background: $negative-bg;
+        color: $negative-text;
       }
       &.net-even {
-        background: $slate-100;
-        color: $slate-600;
+        background: $even-bg;
+        color: $even-text;
       }
     }
 
@@ -705,12 +685,12 @@ $neg-red-text: #B91C1C;
       font-size: 11px;
       font-weight: 700;
       margin-left: 6px;
-      color: $neg-red-text;
-      &.pos { color: $pos-green-text; }
+      color: $negative-text;
+      &.pos { color: $positive-text; }
     }
 
     .glass-highlight {
-      color: $brand-blue;
+      color: $highlight-blue;
       font-weight: 800;
     }
   }
@@ -718,7 +698,7 @@ $neg-red-text: #B91C1C;
   .empty-state {
     padding: 60px 20px;
     text-align: center;
-    color: $slate-600;
+    color: $color-text-secondary;
 
     .empty-icon {
       font-size: 36px;
@@ -728,7 +708,7 @@ $neg-red-text: #B91C1C;
       margin: 0 0 6px 0;
       font-size: 16px;
       font-weight: 700;
-      color: $slate-800;
+      color: $color-text;
     }
     p {
       margin: 0;
@@ -739,7 +719,7 @@ $neg-red-text: #B91C1C;
   .loader-panel, .error-panel {
     padding: 60px 20px;
     text-align: center;
-    color: $slate-600;
+    color: $color-text-secondary;
   }
 }
 
@@ -751,33 +731,32 @@ $neg-red-text: #B91C1C;
   flex-wrap: wrap;
   gap: 16px;
   padding: 16px 20px;
-  background: #F8FAFC;
-  border-top: 1px solid #E2E8F0;
+  background: $color-gray-light;
+  border-top: 1px solid $color-border;
 
   .page-size-selector {
     display: flex;
     align-items: center;
     gap: 10px;
     font-size: 13px;
-    color: #475569;
+    color: $color-text-secondary;
 
     select {
       padding: 6px 10px;
-      border: 1px solid #CBD5E1;
+      border: 1px solid $color-control-border;
       border-radius: 6px;
-      background: #FFFFFF;
+      background: $color-white;
       font-size: 13px;
       font-weight: 600;
-      color: #1E293B;
-      outline: none;
+      color: $color-text;
       cursor: pointer;
       &:focus {
-        border-color: $brand-blue;
+        border-color: $color-blue;
       }
     }
 
     .item-count-text {
-      color: #64748B;
+      color: $color-text-secondary;
       font-size: 12px;
       margin-left: 4px;
     }
@@ -789,20 +768,20 @@ $neg-red-text: #B91C1C;
     gap: 6px;
 
     .page-nav-btn {
-      background: #FFFFFF;
-      border: 1px solid #CBD5E1;
+      background: $color-white;
+      border: 1px solid $color-control-border;
       padding: 6px 12px;
       border-radius: 6px;
       font-size: 12px;
       font-weight: 700;
-      color: #334155;
+      color: $color-text;
       cursor: pointer;
       transition: all 0.15s ease;
 
       &:hover:not(:disabled) {
-        background: #F1F5F9;
-        border-color: #94A3B8;
-        color: $brand-navy;
+        background: $color-tint;
+        border-color: $color-blue;
+        color: $color-blue;
       }
 
       &:disabled {
@@ -824,19 +803,19 @@ $neg-red-text: #B91C1C;
         border-radius: 6px;
         font-size: 12px;
         font-weight: 700;
-        color: #475569;
+        color: $color-text-secondary;
         cursor: pointer;
         transition: all 0.15s ease;
 
         &:hover:not(.active) {
-          background: #E2E8F0;
-          color: $brand-navy;
+          background: $color-tint;
+          color: $color-blue;
         }
 
         &.active {
-          background: $brand-navy;
-          color: #FFFFFF;
-          border-color: $brand-navy;
+          background: $color-blue;
+          color: $color-white;
+          border-color: $color-blue;
         }
       }
     }
@@ -845,9 +824,9 @@ $neg-red-text: #B91C1C;
 
 // Glossary Button & Modal Trigger Styles
 .glossary-btn {
-  background: rgba(255, 255, 255, 0.15);
-  color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba($color-white, 0.12);
+  color: $color-white;
+  border: 1px solid rgba($color-white, 0.6);
   padding: 10px 18px;
   border-radius: 8px;
   font-size: 13px;
@@ -858,9 +837,9 @@ $neg-red-text: #B91C1C;
   gap: 8px;
   transition: all 0.2s ease;
 
-  &:hover {
-    background: $brand-blue;
-    border-color: $brand-blue;
+  &:hover:not(:disabled) {
+    background: $color-white;
+    color: $color-blue;
   }
 }
 
@@ -871,7 +850,7 @@ $neg-red-text: #B91C1C;
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(11, 25, 44, 0.7);
+  background: rgba($color-blue-deep, 0.7);
   backdrop-filter: blur(4px);
   z-index: 9999;
   display: flex;
@@ -881,7 +860,7 @@ $neg-red-text: #B91C1C;
 }
 
 .glossary-modal {
-  background: #FFFFFF;
+  background: $color-white;
   width: 100%;
   max-width: 820px;
   max-height: 85vh;
@@ -893,8 +872,8 @@ $neg-red-text: #B91C1C;
   animation: modalFadeIn 0.2s ease-out;
 
   .modal-header {
-    background: $brand-navy;
-    color: #FFFFFF;
+    background: $color-blue;
+    color: $color-white;
     padding: 20px 24px;
     display: flex;
     justify-content: space-between;
@@ -909,13 +888,13 @@ $neg-red-text: #B91C1C;
     p {
       margin: 0;
       font-size: 13px;
-      color: #94A3B8;
+      color: $color-text-on-blue;
     }
 
     .modal-close-btn {
       background: rgba(255, 255, 255, 0.15);
       border: none;
-      color: #FFFFFF;
+      color: $color-white;
       font-size: 16px;
       width: 32px;
       height: 32px;
@@ -927,7 +906,8 @@ $neg-red-text: #B91C1C;
       transition: background 0.2s;
 
       &:hover {
-        background: $brand-orange;
+        background: $color-white;
+        color: $color-blue;
       }
     }
   }
@@ -936,24 +916,24 @@ $neg-red-text: #B91C1C;
     display: flex;
     gap: 8px;
     padding: 16px 24px;
-    border-bottom: 1px solid #E2E8F0;
-    background: #F8FAFC;
+    border-bottom: 1px solid $color-border;
+    background: $color-gray-light;
 
     .cat-pill {
-      background: #FFFFFF;
-      border: 1px solid #CBD5E1;
+      background: $color-white;
+      border: 1px solid $color-control-border;
       padding: 6px 14px;
       border-radius: 20px;
       font-size: 12px;
       font-weight: 700;
-      color: #475569;
+      color: $color-text-secondary;
       cursor: pointer;
       transition: all 0.15s;
 
       &.active {
-        background: $brand-blue;
-        color: #FFFFFF;
-        border-color: $brand-blue;
+        background: $color-blue;
+        color: $color-white;
+        border-color: $color-blue;
       }
     }
   }
@@ -966,10 +946,10 @@ $neg-red-text: #B91C1C;
     gap: 16px;
 
     .glossary-item-card {
-      border: 1px solid #E2E8F0;
+      border: 1px solid $color-border;
       border-radius: 12px;
       padding: 16px;
-      background: #FFFFFF;
+      background: $color-white;
       transition: box-shadow 0.2s;
 
       &:hover {
@@ -983,8 +963,8 @@ $neg-red-text: #B91C1C;
         margin-bottom: 10px;
 
         .m-code {
-          background: $brand-navy;
-          color: #FFFFFF;
+          background: $color-blue;
+          color: $color-white;
           font-weight: 900;
           font-size: 12px;
           padding: 3px 8px;
@@ -995,28 +975,28 @@ $neg-red-text: #B91C1C;
         .m-name {
           font-size: 15px;
           font-weight: 800;
-          color: #1E293B;
+          color: $color-text;
         }
 
         .m-cat-tag {
           margin-left: auto;
           font-size: 11px;
           font-weight: 700;
-          color: #64748B;
-          background: #F1F5F9;
+          color: $color-text-secondary;
+          background: $color-gray;
           padding: 2px 8px;
           border-radius: 4px;
         }
       }
 
       .formula-box {
-        background: #0A192F;
+        background: $color-blue-deep;
         padding: 8px 12px;
         border-radius: 6px;
         margin-bottom: 10px;
 
         code {
-          color: #38BDF8;
+          color: $color-code-on-blue;
           font-family: ui-monospace, monospace;
           font-size: 12px;
           font-weight: 700;
@@ -1026,20 +1006,20 @@ $neg-red-text: #B91C1C;
       .m-explanation {
         margin: 0 0 8px 0;
         font-size: 13px;
-        color: #475569;
+        color: $color-text-secondary;
         line-height: 1.4;
       }
 
       .m-context {
         font-size: 12px;
-        color: #0369A1;
-        background: #F0F9FF;
+        color: $color-blue;
+        background: $color-tint;
         padding: 6px 10px;
         border-radius: 6px;
-        border-left: 3px solid $brand-blue;
+        border-left: 3px solid $color-blue;
 
         strong {
-          color: $brand-navy;
+          color: $color-blue;
         }
       }
     }
